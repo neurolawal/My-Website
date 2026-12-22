@@ -48,26 +48,61 @@ window.JOURNEY = {
       meaning: "my love, in Arabic",
       note: "Dubai rose out of the desert: glass towers, warm sea, and gold light on the sand. They say this city was built from nothing but a dream and a lot of nerve. I am building you a world the same way — one city, one day at a time.",
 
-      // Built day: one scroll per act. The skyline moves with the scroll;
-      // the landmarks ride in at their act (Burj Khalifa → act 1, Burj Al Arab
-      // and Atlantis/Palm → act 2, Dubai Frame and Museum of the Future → act 3).
-      // Add more acts here later (10+ scrolls per day is the goal).
+      // Built day: one scroll per slide. The skyline moves with the scroll;
+      // the landmarks ride in at their slide (Burj Khalifa → 1, Atlantis/Palm
+      // + Burj Al Arab → 3, Dubai Frame + Museum of the Future → 5, Khalifa +
+      // Burj Al Arab again for the closing → 9).
       orbit: "Habibi \u2726 my love \u2726 ",
       acts: [
         {
-          tag: "Rise",
-          lines: ["Sand,", "then glass,", "then sky."],
-          body: "Nothing here was meant to be this big. Dubai simply decided otherwise — and rose. I think it saw you coming."
+          tag: "Stop one",
+          lines: ["Welcome to", "stop one:", "Dubai."],
+          body: ""
         },
         {
-          tag: "Gold",
-          lines: ["Everything", "here turns", "to gold."],
-          body: "The sun pours itself over the sea and the whole city turns to gold. Habibi — my love, in Arabic. This city would call you that too."
+          tag: "Hottest",
+          lines: ["Because you're", "the hottest", "human alive..."],
+          body: ""
         },
         {
-          tag: "Magic",
-          lines: ["Call it", "impossible.", "Then call it", "magic."],
-          body: "A city built out of sand and nerve, just because someone dared to dream it. For you, habibi, I will keep building."
+          tag: "Hotter",
+          lines: ["...we had to start", "in one of the", "hottest cities", "on Earth."],
+          body: ""
+        },
+        {
+          tag: "22",
+          lines: ["And today,", "Dubai belongs", "to 22."],
+          body: ""
+        },
+        {
+          tag: "22-02-2022",
+          lines: ["Dubai's Museum", "of the Future", "opened on", "22-02-2022."],
+          body: ""
+        },
+        {
+          tag: "Two records",
+          lines: ["In 2026, they set", "two Guinness", "World Records"],
+          body: "With a 16.5 kg pair of 22-carat gold earrings."
+        },
+        {
+          tag: "Q 22",
+          lines: ["Someone there", "even paid", "5 million dirhams"],
+          body: "Just for the license plate 'Q 22'."
+        },
+        {
+          tag: "Twenty-two",
+          lines: ["Twenty-two days", "until we", "celebrate you", "properly."],
+          body: ""
+        },
+        {
+          tag: "Every city",
+          lines: ["Every city", "on this globe", "is just an excuse", "to remind you", "how loved you are."],
+          body: ""
+        },
+        {
+          tag: "Grateful",
+          lines: ["I'm grateful", "you were born."],
+          body: ""
         }
       ]
     },

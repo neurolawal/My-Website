@@ -453,19 +453,23 @@ window.DAY_ONE = (function () {
   // top centre of the globe. Scroll moves the camera forward, so buildings
   // grow and slide off the screen edges while new ones come out of the distance.
   //
-  // Landmarks ride in with the scroll, one group per act:
-  //   act 0 (f = 0..1): Burj Khalifa on the left wall
-  //   act 1 (f = 1..2): Atlantis/Palm on the left wall, Burj Al Arab on the right
-  //   act 2 (f = 2..3): Dubai Frame (left) + Museum of the Future (right)
-  //   at = scroll centre of the act (k + 0.5); side = -1 left / +1 right;
+  // Landmarks ride in with the scroll, one group per slide (act k sits at
+  // scroll f = k + 0.5):
+  //   slide 1: Burj Khalifa (left)
+  //   slide 3: Atlantis/Palm (left) + Burj Al Arab (right)
+  //   slide 5: Dubai Frame (left) + Museum of the Future (right)
+  //   slide 9: Burj Khalifa (left) + Burj Al Arab (right) for the closing
+  //   at = slide index; side = -1 left / +1 right;
   //   lane = lateral distance (bigger = closer to the screen edge);
-  //   h = height; dz = distance ahead of the camera when the act is at full size.
+  //   h = height; dz = distance ahead of the camera when the slide is at full size.
   var LANDMARKS = [
     { key: 'khalifa',  at: 0, side: -1, lane: 1.22, h: 1.42, dz: 2.0 },
-    { key: 'atlantis', at: 1, side: -1, lane: 1.12, h: 0.95, dz: 2.0 },
-    { key: 'sail',     at: 1, side:  1, lane: 1.20, h: 1.35, dz: 2.0 },
-    { key: 'frame',    at: 2, side: -1, lane: 1.18, h: 1.30, dz: 2.0 },
-    { key: 'museum',   at: 2, side:  1, lane: 1.12, h: 1.20, dz: 2.05 }
+    { key: 'atlantis', at: 2, side: -1, lane: 1.12, h: 0.95, dz: 2.0 },
+    { key: 'sail',     at: 2, side:  1, lane: 1.20, h: 1.35, dz: 2.0 },
+    { key: 'frame',    at: 4, side: -1, lane: 1.18, h: 1.30, dz: 2.0 },
+    { key: 'museum',   at: 4, side:  1, lane: 1.12, h: 1.20, dz: 2.05 },
+    { key: 'khalifa',  at: 8, side: -1, lane: 1.22, h: 1.42, dz: 2.0 },
+    { key: 'sail',     at: 8, side:  1, lane: 1.20, h: 1.35, dz: 2.0 }
   ];
   // world heights of the regular homes (camera height is about 0.56 on desktop)
   var BLD_H = { villa: 0.60, barjeel: 0.86, mosque: 0.98, tenement: 1.02, apartment: 1.22, towerC: 1.55, glass: 1.85 };
@@ -682,7 +686,7 @@ window.DAY_ONE = (function () {
       activeAct = act;
       if (stepEl) {
         var tag = actEls[act] && actEls[act].tag ? ' \u2726 ' + actEls[act].tag.toUpperCase() : '';
-        stepEl.textContent = '0' + (act + 1) + ' / 0' + total + tag;
+        stepEl.textContent = (act + 1 < 10 ? '0' : '') + (act + 1) + ' / ' + (total < 10 ? '0' : '') + total + tag;
       }
     }
     if (cueEl) {
