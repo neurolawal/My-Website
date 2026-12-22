@@ -1,0 +1,106 @@
+# Birthday Globe
+
+A small birthday website: a photoreal Earth docked to the bottom of the screen.
+The home page is a journey of 22 days. As you scroll, the globe turns to a new
+city each day, glowing city markers appear on it, and curved rim text rides the
+globe's rim in sync with the turn. Clicking a visible day opens its day view on
+the spinning globe.
+
+## Run it
+
+It is plain static files. Serve this folder with any static file server:
+
+```bash
+npx serve .
+# or
+python -m http.server 8000
+```
+
+Then open the printed URL. (Open it through a server, not by double-clicking
+`index.html`: browsers block local textures on `file://`.)
+
+## Edit the days
+
+Open `journey-data.js`. `cities` has one entry per day (22 now). Each entry has
+a `status`:
+
+```js
+{
+  status: "open",              // "open" | "soft" | "locked"
+  city: "Lisbon",
+  country: "Portugal",
+  lat: 38.7223,
+  lon: -9.1393,
+  date: "14 Feb",              // optional, shown in the small line above the title
+  phrase: "Saudade",           // optional local word for the day
+  meaning: "a longing you keep", // optional, shown next to the phrase
+  note: "Your letter for today."
+}
+```
+
+- `open`: full panel, marker on the globe, button "Open Day NN", clickable.
+- `soft`: title, phrase and note are blurred a little ("a glimpse"); still
+  clickable with "Peek inside".
+- `locked`: blurred out, no globe marker, clicking shows "still a secret".
+  Its `lat`/`lon` still turn the globe to a spot on Earth.
+
+Current state: Day 01 Dubai is `open`. Days 03–05 (Cape Town, Lagos, Kyoto) are
+`soft`. Day 02 and Days 06–22 are `locked` (change their coordinates and add
+content when you pick the city).
+
+- `lat`: + North, - South. `lon`: + East, - West.
+- `day` is optional and defaults to the entry's position (Day 01, Day 02, ...).
+- Set `beloved` to her name and `signature` to yours at the top of the file.
+
+## The day view
+
+Clicking an open or soft day (its button, its glowing globe marker, its gold rim
+label, or opening a link like `#day-01`) opens the day view while the globe keeps
+turning. Soft days show the reading card. The browser Back button or Escape
+closes the day view.
+
+### Built day (Day 01 — Dubai)
+
+If a city entry has an `acts` array, its day view becomes a scroll experience on
+the full-width globe instead of the card:
+
+- The globe fills the bottom half of the screen and spans the full width (its
+  top edge sits at mid-screen). Above it, inline SVG buildings (light vector
+  art) line both walls of a one-point-perspective corridor that shrinks to a
+  vanishing point at the top centre of the globe: generic Dubai homes
+  (wind-tower houses, apartment blocks, mashrabiya towers, glass towers,
+  villas, coral-roofed tenements, a neighbourhood mosque) fly toward the viewer
+  as you scroll, and the landmarks ride in at their act: Burj Khalifa (act 1,
+  left), Atlantis, The Palm (act 2, left) + Burj Al Arab (act 2, right), Dubai
+  Frame (act 3, left) + Museum of the Future (act 3, right).
+- Each `act` is one scroll: the text waits tiny and faded at the vanishing point,
+  grows as you scroll toward it, fills the screen, then you pass through it and
+  it fades out. Each act has a small tag, big stacked display lines that rise in
+  word by word, and a body line. Add more objects to `acts` to get more scrolls
+  per day (10+ is the goal). `orbit` is the curved text on the globe face.
+- On phones the day still works, and a small prompt suggests opening it on a
+  desktop or tablet for the full skyline. The home intro also shows a
+  "Best on a desktop or tablet" hint on small screens.
+- `?still=1` (or reduced motion) stops the idle motion and smoothing.
+
+Skyline art and the corridor logic live in `day-one.js` (`window.DAY_ONE`); the
+day's text lives in `journey-data.js`.
+
+## Files
+
+- `index.html` — shell, loader, day view and toast markup
+- `styles.css` — layout, typography, blur states, markers, day view, responsive rules
+- `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
+- `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
+- `journey-data.js` — all of your content (Day 01 acts and orbit text included)
+- `vendor/three.min.js` — Three.js r147 (MIT), local copy
+- `assets/textures/` — Earth day map, city lights, clouds, ocean mask
+  (NASA Blue Marble set from the three.js examples)
+
+## Notes
+
+- The globe is driven by scroll; the dots on the right jump between stops.
+- `?still=1` in the URL (or the system "reduce motion" setting) stops the idle
+  spin and scroll smoothing.
+- If WebGL is unavailable, a CSS planet fallback is shown and all text still
+  works.

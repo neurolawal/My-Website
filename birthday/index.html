@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>For you — a city every day</title>
+  <meta name="description" content="A birthday journey: a new city on the globe every day, built with love.">
+  <meta name="theme-color" content="#04060d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='22' fill='%23ecc07c'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=23">
+</head>
+<body>
+
+  <div id="loader" role="status" aria-live="polite">
+    <span class="loader-star" aria-hidden="true">✦</span>
+    <span class="loader-text">Wrapping your world…</span>
+  </div>
+
+  <div id="stage">
+    <div class="sky" aria-hidden="true"></div>
+    <div class="fallback-globe" aria-hidden="true"></div>
+    <canvas id="globe-canvas" aria-hidden="true"></canvas>
+
+    <svg id="ribbon" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+      <defs>
+        <path id="ribbon-path" d=""/>
+        <path id="ribbon-arc" d=""/>
+      </defs>
+      <g id="ribbon-intro" class="ribbon-group"></g>
+      <g id="ribbon-ring" class="ribbon-group"></g>
+      <g id="ribbon-finale" class="ribbon-group"></g>
+    </svg>
+
+    <div id="markers" aria-hidden="true"></div>
+
+    <!-- Built day layers (Day 01): perspective skyline corridor, orbit text, flying acts -->
+    <div class="day-backdrop" aria-hidden="true"></div>
+    <svg id="day-orbit" class="day-orbit" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+      <defs><path id="day-orbit-path" d=""/></defs>
+      <g id="day-orbit-g"><text class="day-orbit-text"><textPath id="day-orbit-tp" href="#day-orbit-path" startOffset="50%" text-anchor="middle"></textPath></text></g>
+    </svg>
+    <div id="day-city" class="day-city" aria-hidden="true"></div>
+    <div id="day-acts" class="day-acts"></div>
+    <div id="day-ui" class="day-ui" aria-hidden="true">
+      <span class="day-step" id="day-step"></span>
+      <div class="day-cue" id="day-cue"><span class="cue-line"></span><span class="day-cue-label">Scroll</span></div>
+      <p class="day-device-hint">Built for a wider world — open this day on a desktop or tablet.</p>
+    </div>
+    <button class="day-back" id="day-back" type="button"><span aria-hidden="true">←</span> Back to the journey</button>
+
+    <header class="topbar">
+      <span class="brand" id="brand"></span>
+      <span class="topbar-note">A city, every day</span>
+    </header>
+
+    <main id="panels"></main>
+    <nav id="rail" aria-label="Journey stops"></nav>
+
+    <!-- Day view: card mode for soft days; scroll surface for built days (Day 01). -->
+    <section id="day-view" class="day-view" aria-labelledby="day-title" aria-hidden="true" inert>
+      <div class="day-inner" id="day-inner">
+        <p class="day-kicker" id="day-kicker"></p>
+        <h2 class="day-title" id="day-title"></h2>
+        <p class="day-sub" id="day-sub" hidden></p>
+        <p class="day-note" id="day-note" hidden></p>
+        <div class="day-slot" id="day-slot"></div>
+      </div>
+      <div class="day-scroll" id="day-scroll" aria-hidden="true"></div>
+    </section>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="scroll-space" aria-hidden="true"></div>
+
+  <noscript>
+    <style>#loader{display:none}</style>
+    <p style="position:fixed;left:0;right:0;bottom:28px;margin:0;text-align:center;color:#c9d3e9;font:14px/1.5 sans-serif;z-index:99">
+      This journey needs JavaScript to turn the globe.
+    </p>
+  </noscript>
+
+  <script src="journey-data.js?v=23"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="day-one.js?v=23"></script>
+  <script src="app.js?v=23"></script>
+</body>
+</html>
