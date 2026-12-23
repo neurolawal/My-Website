@@ -2,6 +2,14 @@
 (function () {
   'use strict';
 
+  // Folder of this script (for example https://site/birthday/), so textures load
+  // even when the page is opened without a trailing slash (site/birthday).
+  var BASE = (function () {
+    var s = document.querySelector('script[src*="app.js"]');
+    if (!s || !s.src) return '';
+    return s.src.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  })();
+
   var J = window.JOURNEY || {};
   var CITIES = Array.isArray(J.cities) ? J.cities : [];
   var N = CITIES.length;
@@ -701,7 +709,7 @@
       finishLoad();
     };
     var texLoader = new THREE.TextureLoader(manager);
-    var base = 'assets/textures/';
+    var base = BASE + 'assets/textures/';
     var dayMap = texLoader.load(base + 'earth_atmos_4096.jpg');
     var nightMap = texLoader.load(base + 'earth_lights_2048.png');
     var specMap = texLoader.load(base + 'earth_specular_2048.jpg');

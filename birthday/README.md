@@ -8,16 +8,20 @@ the spinning globe.
 
 ## Run it
 
-It is plain static files. Serve this folder with any static file server:
+It is plain static files. `index.html` loads its CSS, scripts and textures
+from root-absolute paths under `/birthday/`, so the folder must be served at
+`/birthday/` (on the live site it is `My-Website/birthday/`). To preview it
+locally, serve the folder that contains it as `birthday`:
 
 ```bash
-npx serve .
-# or
+cp -r birthday-globe /tmp/site/birthday
+cd /tmp/site
 python -m http.server 8000
 ```
 
-Then open the printed URL. (Open it through a server, not by double-clicking
-`index.html`: browsers block local textures on `file://`.)
+Then open `http://localhost:8000/birthday/`. The root-absolute paths also make
+`/birthday` (no trailing slash) work. (Open it through a server, not by
+double-clicking `index.html`: browsers block local textures on `file://`.)
 
 ## Edit the days
 
