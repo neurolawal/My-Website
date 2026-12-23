@@ -48,9 +48,9 @@ a `status`:
 - `locked`: blurred out, no globe marker, clicking shows "still a secret".
   Its `lat`/`lon` still turn the globe to a spot on Earth.
 
-Current state: Day 01 Dubai is `open`. Days 03–05 (Cape Town, Lagos, Kyoto) are
-`soft`. Day 02 and Days 06–22 are `locked` (change their coordinates and add
-content when you pick the city).
+Current state: Day 01 Dubai and Day 02 St Davids are `open`. Days 03–05 (Cape
+Town, Lagos, Kyoto) are `soft`. Days 06–22 are `locked` (change their
+coordinates and add content when you pick the city).
 
 - `lat`: + North, - South. `lon`: + East, - West.
 - `day` is optional and defaults to the entry's position (Day 01, Day 02, ...).
@@ -90,16 +90,53 @@ the full-width globe instead of the card:
 Skyline art and the corridor logic live in `day-one.js` (`window.DAY_ONE`); the
 day's text lives in `journey-data.js`.
 
+### Built day (Day 02 — St Davids, card path)
+
+Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
+`day-two.js` (`window.DAY_TWO`) instead of the skyline corridor:
+
+- Cards alternate sides (card 1 left, card 2 right, card 3 left ...) and start
+  far away in the distance, small and faded. As you scroll, the next card comes
+  forward from its side while its text waits at the centre distance and flies
+  out to meet it.
+- At the front, the card and its text make one centred pair: card on the right
+  puts the text to its left (right-aligned, hugging the card); card on the left
+  mirrors it. The text then passes through the viewer and fades.
+- A finished card does not fly past. It drifts back into the distance, slides
+  to its side lane and softens slightly, so at the end of the day all the cards
+  sit in the distance, left, right, left, right, like a row of lights.
+- Cards are glass panels with a photo, a soft neon accent (top light line,
+  edge glow, glass sheen) and a small number chip. Each act needs `img` (a file
+  in `assets/cards/`) plus `tag`, `lines` and optional `body`, same as Day 01.
+- Day 01 is unchanged and still uses `day-one.js`.
+
 ## Files
 
 - `index.html` — shell, loader, day view and toast markup
 - `styles.css` — layout, typography, blur states, markers, day view, responsive rules
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
-- `journey-data.js` — all of your content (Day 01 acts and orbit text included)
+- `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
+- `journey-data.js` — all of your content (Day 01 and Day 02 acts and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
-- `assets/textures/` — Earth day map, city lights, clouds, ocean mask
-  (NASA Blue Marble set from the three.js examples)
+- `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a
+  built day opens), city lights, clouds, ocean mask
+- `assets/cards/` — Day 02 card photos
+
+## Photo and texture credits
+
+- `assets/textures/earth_day_8192.jpg` — “Solar System Scope” Earth day map, CC BY 4.0, based on NASA imagery.
+- `assets/textures/earth_atmos_4096.jpg`, `earth_lights_2048.png`, `earth_specular_2048.jpg`, `earth_clouds_2048.png` — NASA Blue Marble set via the three.js examples.
+- Day 02 card photos (Wikimedia Commons):
+  - 01 St Davids village and Cathedral — Manfred Heyde, CC BY-SA 3.0
+  - 02 St Davids Coastline — Thomas Roberts (geograph.org.uk), CC BY-SA 2.0
+  - 03 St David’s Cathedral at sunset — Alan Hughes (geograph.org.uk), CC BY-SA 2.0
+  - 04 St Davids Head from Carn Llidi — Alan Hughes (geograph.org.uk), CC BY-SA 2.0
+  - 05 High Street, St Davids from Nun Street — Michael Garlick (geograph.org.uk), CC BY-SA 2.0
+  - 06 Whitesands beach and bay — Gareth James (geograph.org.uk), CC BY-SA 2.0
+  - 07 Bishops Palace, St Davids — Niki.L, CC BY-SA 4.0
+  - 08 St Davids Head — Alan Hughes (geograph.org.uk), CC BY-SA 2.0
+  - 09 Sunset, St David’s — Jeff Gogarty (geograph.org.uk), CC BY-SA 2.0
 
 ## Notes
 

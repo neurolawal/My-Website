@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Root-absolute paths under /birthday/ so the page also works at samlawal.com/birthday (no trailing slash). -->
-  <link rel="stylesheet" href="/birthday/styles.css?v=25">
+  <link rel="stylesheet" href="/birthday/styles.css?v=26">
 </head>
 <body>
 
@@ -38,14 +38,19 @@
 
     <div id="markers" aria-hidden="true"></div>
 
-    <!-- Built day layers (Day 01): perspective skyline corridor, orbit text, flying acts -->
+    <!-- Built day layers: Day 01 = skyline corridor + flying acts; Day 02 = glass card path + paired text -->
     <div class="day-backdrop" aria-hidden="true"></div>
     <svg id="day-orbit" class="day-orbit" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
       <defs><path id="day-orbit-path" d=""/></defs>
       <g id="day-orbit-g"><text class="day-orbit-text"><textPath id="day-orbit-tp" href="#day-orbit-path" startOffset="50%" text-anchor="middle"></textPath></text></g>
     </svg>
+    <svg id="day-orbit-two" class="day-orbit day-orbit-two" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+      <defs><path id="day-orbit-two-path" d=""/></defs>
+      <g id="day-orbit-two-g"><text class="day-orbit-text"><textPath id="day-orbit-two-tp" href="#day-orbit-two-path" startOffset="50%" text-anchor="middle"></textPath></g>
+    </svg>
     <div id="day-city" class="day-city" aria-hidden="true"></div>
     <div id="day-acts" class="day-acts"></div>
+    <div id="day-cards" class="day-cards" aria-hidden="true"></div>
     <div id="day-ui" class="day-ui" aria-hidden="true">
       <span class="day-step" id="day-step"></span>
       <div class="day-cue" id="day-cue"><span class="cue-line"></span><span class="day-cue-label">Scroll</span></div>
@@ -85,9 +90,10 @@
     </p>
   </noscript>
 
-  <script src="/birthday/journey-data.js?v=25"></script>
+  <script src="/birthday/journey-data.js?v=26"></script>
   <script src="/birthday/vendor/three.min.js"></script>
   <script src="/birthday/day-one.js?v=25"></script>
-  <script src="/birthday/app.js?v=25"></script>
+  <script src="/birthday/day-two.js?v=26"></script>
+  <script src="/birthday/app.js?v=26"></script>
 </body>
 </html>

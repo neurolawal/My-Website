@@ -41,7 +41,9 @@
   var daySlot = document.getElementById('day-slot');
   var dayInner = document.getElementById('day-inner');
   var dayScroll = document.getElementById('day-scroll');
-  var dayEngine = window.DAY_ONE || null;
+  var dayEngineOne = window.DAY_ONE || null;
+  var dayEngineTwo = window.DAY_TWO || null;
+  var stageEngine = null; // engine of the open built day (kept while it fades out)
   var toastEl = document.getElementById('toast');
 
   // ---------- helpers ----------
@@ -469,22 +471,39 @@
       '<p class="slot-text">' + (st === 'soft' ? 'This place opens in full on its day.' : 'Day ' + day + ' will come alive on this spinning globe.') + '</p>';
   }
 
-  function isBuiltDay(i) {
-    return i >= 0 && i < N && !!dayEngine && dayEngine.has(CITIES[i]);
+  // Day 01 runs the skyline corridor (day-one.js); Day 02 runs the card path (day-two.js).
+  function engineFor(i) {
+    if (i < 0 || i >= N) return null;
+    var c = CITIES[i];
+    if (!c || !c.acts || !c.acts.length) return null;
+    if (c.layout === 'cards') return (dayEngineTwo && dayEngineTwo.has(c)) ? dayEngineTwo : null;
+    return (dayEngineOne && dayEngineOne.has(c)) ? dayEngineOne : null;
   }
 
-  // Built days (Day 01) take over the stage: full-width globe, skyline, rolling text.
+  function isBuiltDay(i) {
+    return !!engineFor(i);
+  }
+
+  // Built days take over the stage: full-width globe, card path or skyline, rolling text.
   // Soft days keep the reading card on the spinning globe.
   function applyDayMode() {
     var built = isBuiltDay(dayOpen);
+    var eng = built ? engineFor(dayOpen) : null;
+    var cards = built && CITIES[dayOpen].layout === 'cards';
     document.documentElement.classList.toggle('day-built', built);
     body.classList.toggle('day-built', built);
+    document.documentElement.classList.toggle('day-cards', cards);
+    body.classList.toggle('day-cards', cards);
     dayFTarget = 0;
     dayFv = 0;
     if (dayView) dayView.scrollTop = 0;
-    if (built) {
-      dayEngine.mount(CITIES[dayOpen], dayOpen);
+    if (eng) {
+      // switching straight from another built day: hide the old stage at once
+      if (stageEngine && stageEngine !== eng) stageEngine.update(0, 0, W, H, R, centerX, centerY, time, true);
+      stageEngine = eng;
+      eng.mount(CITIES[dayOpen], dayOpen);
       if (dayScroll) dayScroll.style.height = ((CITIES[dayOpen].acts.length + 1) * H) + 'px';
+      if (three && three.loadHiRes) three.loadHiRes(); // sharper 8K Earth for the big day globe
     }
   }
 
@@ -843,6 +862,25 @@
     });
     _m = new THREE.Vector3();
 
+    // Sharper 8K day map for the big day globe. It loads only when a built day opens,
+    // and only on devices that can handle an 8192px texture, so the home page stays light.
+    var hiResState = 0; // 0 idle, 1 loading, 2 loaded
+    function loadHiRes() {
+      if (hiResState) return;
+      var maxTex = renderer.capabilities.maxTextureSize || 4096;
+      if (maxTex < 8192 || window.innerWidth < 700) return;
+      hiResState = 1;
+      var tl = new THREE.TextureLoader();
+      tl.load(base + 'earth_day_8192.jpg', function (tex) {
+        hiResState = 2;
+        tex.anisotropy = aniso;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.needsUpdate = true;
+        earthMat.uniforms.dayMap.value = tex;
+        if (dayMap.dispose) dayMap.dispose();
+      }, undefined, function () { hiResState = 0; });
+    }
+
     three = {
       renderer: renderer,
       scene: scene,
@@ -850,7 +888,8 @@
       earthGroup: earthGroup,
       cloudMesh: cloudMesh,
       starMat: starMat,
-      D: 4
+      D: 4,
+      loadHiRes: loadHiRes
     };
     return true;
   }
@@ -919,8 +958,8 @@
     centerY = homeCy + (dayCy - homeCy) * mix;
 
     updateUI(f);
-    if (dayEngine && (dayMix > 0.001 || built)) {
-      dayEngine.update(built ? dayFv : 0, mix, W, H, R, centerX, centerY, time, REDUCED);
+    if (stageEngine && (dayMix > 0.001 || built)) {
+      stageEngine.update(built ? dayFv : 0, mix, W, H, R, centerX, centerY, time, REDUCED);
     }
 
     if (three && !fallbackMode) {

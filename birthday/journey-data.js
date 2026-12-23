@@ -107,8 +107,80 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Day 02 — LOCKED (hidden) ----------
-    { status: "locked", lat: 41.9028, lon: 12.4964 },
+    // ---------- Day 02 — OPEN (card path) ----------
+    {
+      status: "open",
+      layout: "cards",
+      city: "St Davids",
+      country: "Wales",
+      lat: 51.8819,
+      lon: -5.2653,
+      date: "",
+      phrase: "Cariad",
+      meaning: "love, in Welsh",
+      note: "The smallest city in the UK sits at the far west edge of Wales, where the land falls into the sea. Pembrokeshire is wild and green and quiet. Today we go to the edge of the map, where the light stays gold until late.",
+
+      // Built day: one scroll per slide. Cards alternate left / right; card k
+      // meets its text at the front at scroll f = k + 0.5, then drifts back
+      // into the distance. img = photo file in assets/cards/.
+      orbit: "Cariad \u2726 2021 \u2726 ",
+      acts: [
+        {
+          tag: "Stop two",
+          img: "day02-01.jpg",
+          lines: ["Stop two:", "St Davids,", "Wales."],
+          body: ""
+        },
+        {
+          tag: "A little selfish",
+          img: "day02-02.jpg",
+          lines: ["Allow me", "to be a little", "selfish."],
+          body: ""
+        },
+        {
+          tag: "2021",
+          img: "day02-03.jpg",
+          lines: ["21 reminds me", "of 2021, when", "we got quite", "closer."],
+          body: ""
+        },
+        {
+          tag: "Ever grateful",
+          img: "day02-04.jpg",
+          lines: ["I'm ever", "grateful", "for that."],
+          body: ""
+        },
+        {
+          tag: "Smallest city",
+          img: "day02-05.jpg",
+          lines: ["Fun fact:", "St Davids is the", "UK's smallest city"],
+          body: "\u2014 just 1,751 people in 2021. And its patron saint was nicknamed 'the water drinker' because he refused alcohol. My kind of guy."
+        },
+        {
+          tag: "21\u00b0C",
+          img: "day02-06.jpg",
+          lines: ["21\u00b0C is perfect", "for softening", "butter."],
+          body: "Included strictly for your cooking that never happens."
+        },
+        {
+          tag: "Agreed",
+          img: "day02-07.jpg",
+          lines: ["You were 21", "when you agreed", "to do this", "with me."],
+          body: ""
+        },
+        {
+          tag: "Grateful again",
+          img: "day02-08.jpg",
+          lines: ["Again, I'm really", "grateful", "that happened."],
+          body: ""
+        },
+        {
+          tag: "Born",
+          img: "day02-09.jpg",
+          lines: ["I'm grateful", "you were born."],
+          body: ""
+        }
+      ]
+    },
 
     // ---------- Days 03–05 — SOFT (a slight glimpse) ----------
     {
