@@ -115,16 +115,27 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
 Add `layout: "map-cards"` to a city entry with `acts` and it uses `day-three.js`
 (`window.DAY_THREE`).
 
-- The day globe is a real satellite map of Cairo: `assets/textures/cairo_map.jpg`
-  is wrapped around a three.js sphere (same round, glowing globe as the home
-  page, but the surface is the actual city). It keeps the blue sky, stars,
-  curved horizon and atmosphere glow, and the map sways gently as you scroll.
+- The day globe is a round window over a real satellite map of Cairo (three.js,
+  same round, glowing globe as the home page, but the surface is the actual
+  city). At every stop the view sits about 1.5 km wide over the landmark, so
+  houses, streets and the Nile are sharp. Each stop has its own near map
+  (`assets/textures/cairo_pinNN.jpg`, 2048 px, 0.032° × 0.032° around the pin).
+  To go to the next stop the view lifts out to a city overview
+  (`cairo_overview_6k.jpg`, or `cairo_overview_sm.jpg` on smaller GPUs), glides
+  across the city, and settles into the next stop. Close stops
+  (Qasr El Nil Bridge) slide across directly. The globe keeps the blue sky,
+  stars, curved horizon and atmosphere glow, plus a light idle drift.
   A small credit line shows: "Map: Esri World Imagery — Esri, Maxar, Earthstar
   Geographics, and the GIS User Community".
 - Each act needs `pin` (the landmark name) and `at: [lat, lon]` (its real place),
   plus `img` (a portrait file in `assets/cards/`), `tag`, `lines` and optional
-  `body`. The active slide's landmark gets a glowing dot, a pulse ring and a
-  label on the globe; the other landmarks stay as small dots.
+  `body`. Pins sit on their real map point and move with the map (they roll off
+  the horizon when their place leaves the view). The active slide's landmark
+  gets a glowing dot, a pulse ring and a label; the other landmarks stay as
+  small dots. The small gold header line (`tag`) is shown on the first slide
+  only.
+- The text has no glyph shadow (it is clipped at the word masks). Instead a
+  soft pool of shade sits behind the text and fades out on every side.
 - Cards are 2:3 portrait glass cards (same glass, chip and neon look as Day 02).
   The next card rises from below the screen into its slot as you scroll; its
   text still flies in from the front to meet you, on the opposite side.
@@ -132,9 +143,10 @@ Add `layout: "map-cards"` to a city entry with `acts` and it uses `day-three.js`
   card drifts back into its side lane, turns slightly blurred and lines up in
   the distance. Empty, blurred ghost cards (no photo, no text) wait in both
   distance lanes from the start so the start is soft and the sides stay balanced.
-- The map bounds in `day-three.js` (`MAP`) must match the map texture. To make
-  the map for another city, export a plate-carree satellite image from Esri
-  World Imagery (or any licensed tile source) and update `MAP`.
+- The map frame in `day-three.js` (`MAP`, `OVER`, `NEAR`) must match the map
+  textures. To make the maps for another city, export a plate-carree satellite
+  region from Esri World Imagery (or any licensed tile source) for the overview
+  and one 0.032° square around each pin, then update `MAP`, `OVER` and `NEAR`.
 
 ## Files
 
@@ -143,18 +155,18 @@ Add `layout: "map-cards"` to a city entry with `acts` and it uses `day-three.js`
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `day-three.js` — Day 03 Cairo engine: portrait cards rising from below, paired text, landmark pins, Cairo map globe (three.js)
+- `day-three.js` — Day 03 Cairo engine: zoomable Cairo map globe, stop-to-stop fly/pan, landmark pins (three.js), portrait cards rising from below, paired text
 - `journey-data.js` — all of your content (Day 01, Day 02 and Day 03 acts and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a
-  built day opens), city lights, clouds, ocean mask, Cairo satellite map (`cairo_map.jpg`)
+  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`)
 - `assets/cards/` — Day 02 and Day 03 card photos
 
 ## Photo and texture credits
 
 - `assets/textures/earth_day_8192.jpg` — “Solar System Scope” Earth day map, CC BY 4.0, based on NASA imagery.
 - `assets/textures/earth_atmos_4096.jpg`, `earth_lights_2048.png`, `earth_specular_2048.jpg`, `earth_clouds_2048.png` — NASA Blue Marble set via the three.js examples.
-- `assets/textures/cairo_map.jpg` — Esri World Imagery export (Cairo region), credit: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Used under the Esri World Imagery terms with the on-page credit line.
+- `assets/textures/cairo_*.jpg` — Esri World Imagery exports (Cairo region: city overview `cairo_overview_6k.jpg` 6144 px / `cairo_overview_sm.jpg` 4096 px, and 10 house-level stop maps `cairo_pin01.jpg`…`cairo_pin10.jpg` 2048 px), credit: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Used under the Esri World Imagery terms with the on-page credit line.
 - Day 02 card photos (Wikimedia Commons):
   - 01 St Davids village and Cathedral — Manfred Heyde, CC BY-SA 3.0
   - 02 St Davids Coastline — Thomas Roberts (geograph.org.uk), CC BY-SA 2.0

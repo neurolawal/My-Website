@@ -1152,7 +1152,7 @@ body.day-map .day-backdrop {
   position: absolute;
   border-radius: 50%;
   background:
-    url("assets/textures/cairo_map.jpg") 50% 50% / 260% 200% no-repeat,
+    url("assets/textures/cairo_overview_sm.jpg") 50% 50% / cover no-repeat,
     #12203c;
   box-shadow:
     inset -40px -50px 90px rgba(0, 4, 16, .78),
@@ -1177,8 +1177,8 @@ body.day-map .day-backdrop {
   letter-spacing: .05em;
   line-height: 1.4;
   text-align: right;
-  color: rgba(232, 238, 252, .64);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, .85);
+  color: rgba(236, 241, 252, .82);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .95), 0 0 12px rgba(0, 0, 0, .8);
 }
 .d3-card { z-index: 10; }
 /* empty, blurred ghost cards in the far lanes (no photo, no text) */
@@ -1219,6 +1219,25 @@ body.day-map .day-backdrop {
 .d3-pin.is-active .d3-pin-label { opacity: 1; }
 .d3-act .d2-title { font-size: clamp(30px, min(3.7vw, 6.1vh), 56px); }
 .d3-act .d2-body { max-width: 40ch; }
+/* Day 03 text: no glyph shadow (it gets clipped at the word masks and shows hard
+   edges). Instead a soft pool of shade sits behind the text and fades out on
+   every side. */
+.d3-act .d2-kicker,
+.d3-act .d2-title,
+.d3-act .d2-body { text-shadow: none; }
+.d3-act .d2-line.is-accent .wd-i { filter: none; }
+.d3-act::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 126%;
+  height: 138%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(3, 6, 16, .66) 0%, rgba(3, 6, 16, .50) 38%, rgba(3, 6, 16, .22) 68%, rgba(3, 6, 16, 0) 100%);
+}
 
 @media (max-width: 819px) {
   .d3-act .d2-title { font-size: clamp(27px, 8.2vw, 46px); }

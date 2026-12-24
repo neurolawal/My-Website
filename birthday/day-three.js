@@ -1,7 +1,11 @@
-/* Day 03 — Cairo. Portrait photo cards over a real satellite-map globe.
-   - The day globe is a three.js sphere wrapped with the Cairo satellite map
-     (assets/textures/cairo_map.jpg). It keeps the round, glowing globe look
-     of the home page, but its surface is the actual city.
+/* Day 03 — Cairo. Portrait photo cards over a zoomed satellite-map globe.
+   - The day globe is a three.js sphere that works like a round window over a
+     map of Cairo. At each beat the view sits about 1.5 km wide over the stop
+     (assets/textures/cairo_pinNN.jpg, house-level detail). To go to the next
+     stop the view lifts out to a city overview (cairo_overview.jpg), glides
+     across, and settles into the next stop. Near stops slide across directly.
+   - Landmark pins sit on their real map point and move with the map. The
+     active pin sits at the same spot on the dome for every stop.
    - Cards sit on two sides (left, right, left, right). The next card rises
      from below the screen as you scroll; its text flies in from the front to
      meet you. A finished card drifts back into the distance and softens.
@@ -31,8 +35,14 @@ window.DAY_THREE = (function () {
     ['#f0c27f', '240, 194, 127']
   ];
 
-  // Bounds of assets/textures/cairo_map.jpg (Esri World Imagery export, plate carree).
-  var MAP = { lonMin: 29.3806, lonMax: 33.0754, latMin: 29.233, latMax: 30.833 };
+  // Local map frame: metres east (x) and north (y) from a Cairo centre point.
+  var MAP = { lat: 30.0459, lon: 31.2087, mLat: 110574, mLon: 96354 };
+  var OVER = { half: 0.17 };                 // overview image: 0.34 deg x 0.34 deg (8192 px)
+  var NEAR = { half: 0.016 };                // per-stop image: 0.032 deg x 0.032 deg (2048 px)
+  var OVER_SX = 2 * OVER.half * MAP.mLon, OVER_SY = 2 * OVER.half * MAP.mLat;
+  var NEAR_SX = 2 * NEAR.half * MAP.mLon, NEAR_SY = 2 * NEAR.half * MAP.mLat;
+  var NEAR_INNER = 1440;                     // safe inner half-width (metres) of a near image
+  var NEAR_PAN_MAX = 1150;                   // closer than this: slide across, no fly-out
 
   // Empty, blurred ghost cards in the far lanes (side: -1 left, +1 right).
   var GHOSTS = [
@@ -50,15 +60,20 @@ window.DAY_THREE = (function () {
   var mountedIdx = -1;
   var rootEl, stepEl, cueEl;
   var sceneEl = null, canvasEl = null, pinsEl = null, orbitEl = null, orbitPath = null, orbitG = null, orbitTp = null, fallbackEl = null;
-  var cardEls = [], ghostEls = [], actEls = [], pinEls = [], pinVecs = [];
-  var total = 0;
+  var cardEls = [], ghostEls = [], actEls = [], pinEls = [], pinMap = [];
+  var total = 0, maxStep = 0;
   var lastGeo = '', lastMetGeo = '', activeAct = -1, met = null;
 
   // three.js state
   var renderer = null, scene3 = null, camera3 = null, globe = null, globeMat = null, starMat3 = null;
-  var D3 = 4, tiltX = -0.6, starTick = 0;
+  var texLoader = null, aniso3 = 4, blankTex = null;
+  var overTex = null, overState = 0;
+  var nearTex = [];               // per stop: { tex, s }  s: 0 none, 1 loading, 2 ready, 3 failed
+  var D3 = 4, aF = 0.6, starTick = 0, scaleF = 700;
   var initTried = false;
-  var _v = null, _qTilt = null, _qYaw = null, _axX = null, _axY = null, _sz = null;
+  var _v = null, _p = null, _sz = null;
+  var uF = null, uE = null, uN = null;
+  var geoKey = '', kVis = 0.9;
 
   function ss(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -103,43 +118,62 @@ window.DAY_THREE = (function () {
   }
 
   // ============================================================
-  //  SHADERS (Cairo map globe + glow + stars)
+  //  SHADERS (zoomable Cairo map window on the globe + glow + stars)
   // ============================================================
   var MAP_VERT = [
-    'varying vec3 vObj;',
-    'varying vec3 vN;',
-    'varying vec3 vP;',
+    'varying vec3 vW;',
     'void main() {',
-    '  vObj = position;',
-    '  vN = normalize(mat3(modelMatrix) * normal);',
     '  vec4 wp = modelMatrix * vec4(position, 1.0);',
-    '  vP = wp.xyz;',
+    '  vW = wp.xyz;',
     '  gl_Position = projectionMatrix * viewMatrix * wp;',
     '}'
   ].join('\n');
 
+  // The sphere works like a lens over a flat map (gnomonic view around the focus
+  // point uF): q = uRg * tangent offsets. Map position M = uAnchor + q is looked
+  // up in the overview image and in one or two near images, then lit and wrapped
+  // in a soft blue atmosphere so the round globe look stays.
   var MAP_FRAG = [
-    'uniform sampler2D map;',
-    'uniform float hasMap;',
+    'uniform sampler2D overMap;',
+    'uniform sampler2D nearA;',
+    'uniform sampler2D nearB;',
+    'uniform vec3 uF;',
+    'uniform vec3 uE;',
+    'uniform vec3 uN;',
+    'uniform vec2 uAnchor;',
+    'uniform float uRg;',
+    'uniform vec4 uOver;',
+    'uniform vec4 uNearA;',
+    'uniform vec4 uNearB;',
+    'uniform vec3 uW;',
     'uniform vec3 sunDir;',
-    'varying vec3 vObj;',
-    'varying vec3 vN;',
-    'varying vec3 vP;',
+    'varying vec3 vW;',
+    'vec4 pick(sampler2D t, vec4 cs, vec2 M, float wt) {',
+    '  vec2 uv = (M - cs.xy) / cs.zw + 0.5;',
+    '  vec2 e0 = smoothstep(vec2(0.0), vec2(0.04), uv);',
+    '  vec2 e1 = vec2(1.0) - smoothstep(vec2(0.96), vec2(1.0), uv);',
+    '  vec2 e = e0 * e1;',
+    '  return vec4(texture2D(t, clamp(uv, 0.0, 1.0)).rgb, e.x * e.y * wt);',
+    '}',
     'void main() {',
-    '  vec3 n = normalize(vObj);',
-    '  float lonP = atan(n.x, n.z);',
-    '  float latP = asin(clamp(n.y, -1.0, 1.0));',
-    '  vec2 uv = vec2(0.5 + lonP / 6.28318530718, 0.5 + latP / 3.14159265359);',
-    '  vec3 N = normalize(vN);',
-    '  vec3 V = normalize(cameraPosition - vP);',
+    '  vec3 w = normalize(vW);',
+    '  float d = dot(w, uF);',
+    '  vec2 q = uRg * vec2(dot(w, uE), dot(w, uN)) / max(d, 0.06);',
+    '  vec2 M = uAnchor + q;',
+    '  vec4 o = pick(overMap, uOver, M, uW.x);',
+    '  vec4 a = pick(nearA, uNearA, M, uW.y);',
+    '  vec4 b = pick(nearB, uNearB, M, uW.z);',
+    '  vec3 acc = o.rgb * o.a + a.rgb * a.a + b.rgb * b.a;',
+    '  float wa = o.a + a.a + b.a;',
+    '  vec3 base = vec3(0.07, 0.13, 0.24);',
+    '  vec3 mapC = mix(base, acc / max(wa, 0.0001), clamp(wa, 0.0, 1.0));',
+    '  vec3 N = w;',
+    '  vec3 V = normalize(cameraPosition - vW);',
     '  vec3 L = normalize(sunDir);',
     '  float ndl = dot(N, L);',
-    '  float lit = smoothstep(-0.30, 0.42, ndl);',
-    '  vec3 mapC = texture2D(map, uv).rgb;',
-    '  vec3 flatC = mix(vec3(0.11, 0.17, 0.32), vec3(0.42, 0.36, 0.28), uv.y);',
-    '  mapC = mix(flatC, mapC, hasMap);',
-    '  vec3 tint = mix(vec3(1.0, 0.70, 0.48), vec3(1.0, 0.97, 0.93), smoothstep(-0.10, 0.55, ndl));',
-    '  vec3 col = mapC * tint * (0.32 + 0.86 * lit);',
+    '  float lit = smoothstep(-0.34, 0.42, ndl);',
+    '  vec3 tint = mix(vec3(1.0, 0.74, 0.54), vec3(1.0, 0.97, 0.93), smoothstep(-0.10, 0.55, ndl));',
+    '  vec3 col = mapC * tint * (0.34 + 0.84 * lit);',
     '  float fres = pow(1.0 - max(dot(N, V), 0.0), 2.8);',
     '  col = mix(col, vec3(0.16, 0.34, 0.74), fres * 0.50);',
     '  col += vec3(0.10, 0.22, 0.55) * fres * 0.55;',
@@ -198,6 +232,39 @@ window.DAY_THREE = (function () {
     '}'
   ].join('\n');
 
+  function prepTex(tex) {
+    tex.anisotropy = aniso3;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function ensureOver() {
+    if (overState !== 0 || !texLoader) return;
+    overState = 1;
+    var big = !!(renderer && renderer.capabilities.isWebGL2 && renderer.capabilities.maxTextureSize >= 6144);
+    var url = BASE + 'assets/textures/' + (big ? 'cairo_overview_6k.jpg' : 'cairo_overview_sm.jpg') + '?v=28';
+    texLoader.load(url, function (tex) {
+      overTex = prepTex(tex);
+      overState = 2;
+    }, undefined, function () { overState = 3; });
+  }
+
+  function ensureNear(k) {
+    if (k < 0 || k >= total || !texLoader) return;
+    var n = nearTex[k];
+    if (!n) n = nearTex[k] = { tex: null, s: 0 };
+    if (n.s !== 0) return;
+    n.s = 1;
+    texLoader.load(BASE + 'assets/textures/cairo_pin' + pad2(k + 1) + '.jpg?v=28', function (tex) {
+      n.tex = prepTex(tex);
+      n.s = 2;
+    }, undefined, function () { n.s = 3; });
+  }
+
   function initThree() {
     if (initTried) return;
     initTried = true;
@@ -214,11 +281,24 @@ window.DAY_THREE = (function () {
     camera3 = new THREE.PerspectiveCamera(35, 1, 0.1, 400);
     var sunDir = new THREE.Vector3(-0.42, 0.38, 0.82).normalize();
 
-    // 1x1 placeholder until the Cairo map arrives
-    var ph = new THREE.DataTexture(new Uint8Array([34, 44, 70, 255]), 1, 1, THREE.RGBAFormat);
-    ph.needsUpdate = true;
+    blankTex = new THREE.DataTexture(new Uint8Array([10, 20, 40, 255]), 1, 1, THREE.RGBAFormat);
+    blankTex.needsUpdate = true;
     globeMat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: ph }, hasMap: { value: 0 }, sunDir: { value: sunDir } },
+      uniforms: {
+        overMap: { value: blankTex },
+        nearA: { value: blankTex },
+        nearB: { value: blankTex },
+        uF: { value: new THREE.Vector3(0, 0.56, 0.83) },
+        uE: { value: new THREE.Vector3(1, 0, 0) },
+        uN: { value: new THREE.Vector3(0, 0.83, -0.56) },
+        uAnchor: { value: new THREE.Vector2(0, 0) },
+        uRg: { value: 1500 },
+        uOver: { value: new THREE.Vector4(0, 0, OVER_SX, OVER_SY) },
+        uNearA: { value: new THREE.Vector4(0, 0, NEAR_SX, NEAR_SY) },
+        uNearB: { value: new THREE.Vector4(0, 0, NEAR_SX, NEAR_SY) },
+        uW: { value: new THREE.Vector3(0, 0, 0) },
+        sunDir: { value: sunDir }
+      },
       vertexShader: MAP_VERT,
       fragmentShader: MAP_FRAG
     });
@@ -273,29 +353,24 @@ window.DAY_THREE = (function () {
     });
     scene3.add(new THREE.Points(starGeo, starMat3));
 
-    var aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    var tl = new THREE.TextureLoader();
-    tl.load(BASE + 'assets/textures/cairo_map.jpg?v=27', function (tex) {
-      tex.anisotropy = aniso;
-      tex.wrapS = THREE.ClampToEdgeWrapping;
-      tex.wrapT = THREE.ClampToEdgeWrapping;
-      tex.needsUpdate = true;
-      globeMat.uniforms.map.value = tex;
-      globeMat.uniforms.hasMap.value = 1;
-      if (ph.dispose) ph.dispose();
-    }, undefined, function () {});
+    aniso3 = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texLoader = new THREE.TextureLoader();
+    ensureOver();
+    ensureNear(0);
+    ensureNear(1);
 
     _v = new THREE.Vector3();
+    _p = new THREE.Vector3();
     _sz = new THREE.Vector2();
-    _qTilt = new THREE.Quaternion();
-    _qYaw = new THREE.Quaternion();
-    _axX = new THREE.Vector3(1, 0, 0);
-    _axY = new THREE.Vector3(0, 1, 0);
+    uF = new THREE.Vector3();
+    uE = new THREE.Vector3();
+    uN = new THREE.Vector3();
     starTick = renderer.capabilities.maxTextureSize || 4096;
   }
 
-  // Match app.js's day-globe framing: sphere centre sits below the screen and
-  // its top cap reaches mid-screen, so the round horizon rises from the bottom.
+  // Camera + framing: same as app.js's day globe (sphere centre below the screen,
+  // top cap at mid-screen, round horizon). The focus point is the spot on the dome
+  // 0.87 R above the globe centre; every stop is shown there.
   function layoutThree(W, H, R, cx, cy) {
     if (!renderer) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -313,40 +388,149 @@ window.DAY_THREE = (function () {
     camera3.setViewOffset(W, H, 0, -(cy - H / 2), W, H);
     camera3.updateProjectionMatrix();
     camera3.updateMatrixWorld(true);
-    // Tilt the sphere so its map centre lands on the visible dome
-    // (about 0.87 radius above the globe centre).
     var target = 0.87, lo = 0, hi = 1.35;
     for (var it = 0; it < 26; it++) {
       var mid = (lo + hi) / 2;
       var off = Math.sqrt(D3 * D3 - 1) * Math.sin(mid) / (D3 - Math.cos(mid));
       if (off < target) lo = mid; else hi = mid;
     }
-    tiltX = -(lo + hi) / 2;
+    aF = (lo + hi) / 2;
+    uF.set(0, Math.sin(aF), Math.cos(aF));
+    uE.set(1, 0, 0);
+    uN.set(0, Math.cos(aF), -Math.sin(aF));
+    // screen pixels per radian of ground at the focus point
+    scaleF = fy * Math.sin(aF) / (D3 - Math.cos(aF));
     if (starMat3) starMat3.uniforms.uDpr.value = dpr;
+
+    // how far (in uRg units) the visible globe area reaches from the focus point
+    var gk = W + '|' + H + '|' + Math.round(R) + '|' + Math.round(cy);
+    if (gk !== geoKey) {
+      geoKey = gk;
+      var maxT = 0, o = camera3.position, oo = o.dot(o) - 1;
+      var pts = [], n, j, px, py, b, disc, t, dep, tn;
+      for (j = 0; j <= 16; j++) pts.push([W * j / 16, H]);
+      for (j = 0; j <= 14; j++) {
+        py = H * (0.35 + 0.65 * j / 14);
+        pts.push([0, py]); pts.push([W, py]);
+      }
+      for (n = 0; n < pts.length; n++) {
+        px = pts[n][0]; py = pts[n][1];
+        _v.set((px / W) * 2 - 1, 1 - (py / H) * 2, 0.5).unproject(camera3).sub(o);
+        if (_v.lengthSq() < 1e-9) continue;
+        _v.normalize();
+        b = o.dot(_v);
+        disc = b * b - oo;
+        if (disc <= 0) continue;
+        t = -b - Math.sqrt(disc);
+        if (t <= 0) continue;
+        _p.copy(_v).multiplyScalar(t).add(o);
+        dep = D3 * _p.z - 1.0;
+        if (dep <= 0.002) continue;
+        tn = Math.sqrt(Math.pow(_p.dot(uE), 2) + Math.pow(_p.dot(uN), 2)) / Math.max(_p.dot(uF), 0.02);
+        if (tn > maxT) maxT = tn;
+      }
+      kVis = clamp(maxT, 0.35, 2.4);
+    }
   }
 
   function drawGlobe(f, time, reduced, W, H, R, cx, cy, actIdx) {
     if (!renderer) return;
     layoutThree(W, H, R, cx, cy);
-    // gentle sway with the scroll + a small idle rock so the horizon keeps moving
-    var yaw = 0.055 * Math.sin((f - total * 0.5) * 0.35) + (reduced ? 0 : 0.018 * Math.sin(time * 0.2));
-    _qTilt.setFromAxisAngle(_axX, tiltX);
-    _qYaw.setFromAxisAngle(_axY, yaw);
-    globe.quaternion.copy(_qTilt).multiply(_qYaw);
+
+    // at the beats the view is ~1.5 km wide on a laptop screen; wider screens zoom out a
+    // little so the same map pixels stay sharp, always inside one near image
+    var RgNear = clamp(scaleF / 0.46, 600, 1400 / kVis);
+    var n = pinMap.length;
+    ensureNear(actIdx);
+    ensureNear(actIdx + 1);
+    if (actIdx > 0) ensureNear(actIdx - 1);
+
+    var tt = f - 0.5;                      // beat k sits at tt = k
+    var iA = Math.floor(tt);
+    var ax, ay, rg, overW = 0, wA = 0, wB = 0, ia = -1, ib = -1, nearWa = 0, nearWb = 0;
+    if (!n) return;
+    if (iA < 0) {
+      ax = pinMap[0].x; ay = pinMap[0].y; rg = RgNear; ia = 0; nearWa = 1;
+    } else if (iA >= n - 1) {
+      ax = pinMap[n - 1].x; ay = pinMap[n - 1].y; rg = RgNear; ia = n - 1; nearWa = 1;
+    } else {
+      var A = pinMap[iA], B = pinMap[iA + 1];
+      var u = tt - iA;
+      var s = clamp((u - 0.22) / 0.66, 0, 1);
+      var dx = B.x - A.x, dy = B.y - A.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      var su = ss(0, 1, s);
+      ax = A.x + dx * su; ay = A.y + dy * su;
+      if (s <= 0) {
+        ia = iA; nearWa = 1; rg = RgNear;
+      } else if (s >= 1) {
+        ia = iA + 1; nearWa = 1; rg = RgNear;
+      } else if (d <= NEAR_PAN_MAX) {
+        // close stops: slide across, dipping a little closer so both images cover the view
+        var Rpan = clamp((NEAR_INNER - d / 2) / kVis, 0.5 * RgNear, RgNear);
+        var buf = Math.min(ss(0, 0.35, s), ss(1, 0.65, s));
+        rg = RgNear - (RgNear - Rpan) * buf;
+        ia = iA; ib = iA + 1;
+        nearWa = 1 - su; nearWb = su;
+      } else {
+        // far stop: lift out to the city overview (same altitude for every flight, so the
+        // overview stays sharp and a longer trip simply travels further), glide across,
+        // then settle into the next stop's image
+        var RgFly = Math.max(RgNear, (maxStep / 2 + 420) / kVis);
+        var bell = Math.min(ss(0.06, 0.46, s), ss(0.94, 0.54, s));
+        rg = RgNear + (RgFly - RgNear) * bell;
+        overW = Math.min(ss(0, 0.09, s), ss(1, 0.91, s));
+        if (s < 0.5) { ia = iA; nearWa = 1 - overW; } else { ia = iA + 1; nearWa = 1 - overW; }
+      }
+    }
+    wA = nearWa; wB = nearWb;
+
+    // gentle idle drift so the surface never looks frozen
+    if (!reduced) { ax += Math.sin(time * 0.11) * 9; ay += Math.cos(time * 0.083) * 6; }
+
+    // textures that are not ready yet give their weight to the overview (or fade out)
+    var ta = (ia >= 0 && nearTex[ia] && nearTex[ia].tex) ? nearTex[ia].tex : null;
+    var tb = (ib >= 0 && nearTex[ib] && nearTex[ib].tex) ? nearTex[ib].tex : null;
+    if (!ta && wA > 0) { overW += wA; wA = 0; ia = -1; }
+    if (!tb && wB > 0) { overW += wB; wB = 0; ib = -1; }
+    if (!overTex) {
+      overW = 0;
+      var sum = wA + wB;
+      if (sum > 0) { wA /= sum; wB /= sum; }
+    }
+    if (overState === 0) ensureOver();
+
+    var U = globeMat.uniforms;
+    U.uAnchor.value.set(ax, ay);
+    U.uRg.value = rg;
+    U.uF.value.copy(uF); U.uE.value.copy(uE); U.uN.value.copy(uN);
+    U.uOver.value.set(0, 0, OVER_SX, OVER_SY);
+    if (ta) { U.nearA.value = ta; U.uNearA.value.set(pinMap[ia].x, pinMap[ia].y, NEAR_SX, NEAR_SY); } else { U.nearA.value = blankTex; }
+    if (tb) { U.nearB.value = tb; U.uNearB.value.set(pinMap[ib].x, pinMap[ib].y, NEAR_SX, NEAR_SY); } else { U.nearB.value = blankTex; }
+    U.overMap.value = overTex || blankTex;
+    U.uW.value.set(overW, wA, wB);
+
+    // pins: map point -> unit sphere near the focus -> screen
     for (var i = 0; i < pinEls.length; i++) {
-      var P = pinVecs[i], pe = pinEls[i];
+      var P = pinMap[i], pe = pinEls[i];
       if (!P) continue;
-      _v.set(P.x, P.y, P.z).applyQuaternion(globe.quaternion);
+      var qx = P.x - ax, qy = P.y - ay;
+      _v.set(
+        uF.x + (qx * uE.x + qy * uN.x) / rg,
+        uF.y + (qx * uE.y + qy * uN.y) / rg,
+        uF.z + (qx * uE.z + qy * uN.z) / rg
+      ).normalize();
       var facing = D3 * _v.z - 1.0;
-      if (facing <= 0.01) {
+      if (facing <= 0.003) {
         if (pe.vis !== false) { pe.vis = false; pe.el.style.opacity = '0'; }
+        if (pe.on) { pe.on = false; pe.el.classList.remove('is-active'); }
         continue;
       }
-      _v.project(camera3);
-      var sx = (_v.x * 0.5 + 0.5) * W, sy = (-_v.y * 0.5 + 0.5) * H;
+      _p.copy(_v).project(camera3);
+      var sx = (_p.x * 0.5 + 0.5) * W, sy = (-_p.y * 0.5 + 0.5) * H;
       pe.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0)';
-      pe.el.style.opacity = (ss(0.02, 0.26, facing) * (i === actIdx ? 1 : 0.62)).toFixed(3);
       var on = (i === actIdx);
+      pe.el.style.opacity = (ss(0.0, 0.14, facing) * (on ? 1 : 0.6)).toFixed(3);
       if (on !== pe.on) { pe.on = on; pe.el.classList.toggle('is-active', on); }
       pe.vis = true;
     }
@@ -367,7 +551,7 @@ window.DAY_THREE = (function () {
     var acts = city.acts || [];
     total = acts.length;
     var cardsHTML = '', ghostsHTML = '', actsHTML = '', pinsHTML = '';
-    cardEls = []; ghostEls = []; actEls = []; pinEls = []; pinVecs = [];
+    cardEls = []; ghostEls = []; actEls = []; pinEls = []; pinMap = [];
 
     acts.forEach(function (a, k) {
       var acc = ACCENTS[k % ACCENTS.length];
@@ -402,21 +586,22 @@ window.DAY_THREE = (function () {
         }).join(' ');
         return '<span class="d2-line' + (li === linesArr.length - 1 ? ' is-accent' : '') + '">' + ws + '</span>';
       }).join('');
+      // Small header line only on the first slide; the other slides carry text alone.
+      var kick = (k === 0 && a.tag) ? '<p class="d2-kicker">' + esc(a.tag) + '</p>' : '';
       actsHTML +=
         '<div class="d2-act d3-act" data-act="' + k + '" data-side="' + (-side) + '">' +
-          '<p class="d2-kicker">' + esc(a.tag || '') + '</p>' +
+          kick +
           '<h2 class="d2-title">' + lines + '</h2>' +
           '<p class="d2-body">' + esc(a.body || '') + '</p>' +
         '</div>';
       actEls.push({ tag: a.tag || '', n: words.length, side: side, el: null, words: [] });
 
-      // landmark pin on the globe
+      // landmark pin: real map point (metres east/north of the Cairo centre)
       var at = (a.at && a.at.length === 2) ? a.at : [city.lat, city.lon];
-      var u = (Number(at[1]) - MAP.lonMin) / (MAP.lonMax - MAP.lonMin);
-      var v = (Number(at[0]) - MAP.latMin) / (MAP.latMax - MAP.latMin);
-      var phi = (u - 0.5) * Math.PI * 2;
-      var th = (v - 0.5) * Math.PI;
-      pinVecs.push({ x: Math.cos(th) * Math.sin(phi), y: Math.sin(th), z: Math.cos(th) * Math.cos(phi) });
+      pinMap.push({
+        x: (Number(at[1]) - MAP.lon) * MAP.mLon,
+        y: (Number(at[0]) - MAP.lat) * MAP.mLat
+      });
       pinsHTML +=
         '<div class="d3-pin" data-pin="' + k + '">' +
           '<span class="d3-pin-ring"></span><span class="d3-pin-dot"></span>' +
@@ -462,6 +647,12 @@ window.DAY_THREE = (function () {
     var pels = rootEl.querySelectorAll('.d3-pin');
     for (i = 0; i < pels.length; i++) pinEls.push({ el: pels[i], vis: null, on: false });
 
+    maxStep = 0;
+    for (i = 1; i < pinMap.length; i++) {
+      var sdx = pinMap[i].x - pinMap[i - 1].x, sdy = pinMap[i].y - pinMap[i - 1].y;
+      maxStep = Math.max(maxStep, Math.sqrt(sdx * sdx + sdy * sdy));
+    }
+
     rootEl.style.opacity = '0';
     rootEl.style.visibility = 'hidden';
 
@@ -472,6 +663,8 @@ window.DAY_THREE = (function () {
     lastGeo = '';
     lastMetGeo = '';
     activeAct = -1;
+    nearTex = [];
+    overState = overTex ? 2 : 0;
 
     initThree();
   }
@@ -648,7 +841,7 @@ window.DAY_THREE = (function () {
       cueEl.style.opacity = (0.3 + 0.7 * nearEnd).toFixed(3);
     }
 
-    // ---- Cairo globe + landmark pins ----
+    // ---- Cairo map globe + landmark pins ----
     drawGlobe(f, time, reduced, W, H, R, cx, cy, act);
   }
 
