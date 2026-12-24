@@ -48,8 +48,8 @@ a `status`:
 - `locked`: blurred out, no globe marker, clicking shows "still a secret".
   Its `lat`/`lon` still turn the globe to a spot on Earth.
 
-Current state: Day 01 Dubai and Day 02 St Davids are `open`. Days 03–05 (Cape
-Town, Lagos, Kyoto) are `soft`. Days 06–22 are `locked` (change their
+Current state: Day 01 Dubai, Day 02 St Davids and Day 03 Cairo are `open`.
+Days 04–05 (Lagos, Kyoto) are `soft`. Days 06–22 are `locked` (change their
 coordinates and add content when you pick the city).
 
 - `lat`: + North, - South. `lon`: + East, - West.
@@ -110,6 +110,32 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
   in `assets/cards/`) plus `tag`, `lines` and optional `body`, same as Day 01.
 - Day 01 is unchanged and still uses `day-one.js`.
 
+### Built day (Day 03 — Cairo, portrait cards on a city-map globe)
+
+Add `layout: "map-cards"` to a city entry with `acts` and it uses `day-three.js`
+(`window.DAY_THREE`).
+
+- The day globe is a real satellite map of Cairo: `assets/textures/cairo_map.jpg`
+  is wrapped around a three.js sphere (same round, glowing globe as the home
+  page, but the surface is the actual city). It keeps the blue sky, stars,
+  curved horizon and atmosphere glow, and the map sways gently as you scroll.
+  A small credit line shows: "Map: Esri World Imagery — Esri, Maxar, Earthstar
+  Geographics, and the GIS User Community".
+- Each act needs `pin` (the landmark name) and `at: [lat, lon]` (its real place),
+  plus `img` (a portrait file in `assets/cards/`), `tag`, `lines` and optional
+  `body`. The active slide's landmark gets a glowing dot, a pulse ring and a
+  label on the globe; the other landmarks stay as small dots.
+- Cards are 2:3 portrait glass cards (same glass, chip and neon look as Day 02).
+  The next card rises from below the screen into its slot as you scroll; its
+  text still flies in from the front to meet you, on the opposite side.
+- Left/right alternation and the distance stacks stay from Day 02. A finished
+  card drifts back into its side lane, turns slightly blurred and lines up in
+  the distance. Empty, blurred ghost cards (no photo, no text) wait in both
+  distance lanes from the start so the start is soft and the sides stay balanced.
+- The map bounds in `day-three.js` (`MAP`) must match the map texture. To make
+  the map for another city, export a plate-carree satellite image from Esri
+  World Imagery (or any licensed tile source) and update `MAP`.
+
 ## Files
 
 - `index.html` — shell, loader, day view and toast markup
@@ -117,16 +143,18 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `journey-data.js` — all of your content (Day 01 and Day 02 acts and orbit text included)
+- `day-three.js` — Day 03 Cairo engine: portrait cards rising from below, paired text, landmark pins, Cairo map globe (three.js)
+- `journey-data.js` — all of your content (Day 01, Day 02 and Day 03 acts and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a
-  built day opens), city lights, clouds, ocean mask
-- `assets/cards/` — Day 02 card photos
+  built day opens), city lights, clouds, ocean mask, Cairo satellite map (`cairo_map.jpg`)
+- `assets/cards/` — Day 02 and Day 03 card photos
 
 ## Photo and texture credits
 
 - `assets/textures/earth_day_8192.jpg` — “Solar System Scope” Earth day map, CC BY 4.0, based on NASA imagery.
 - `assets/textures/earth_atmos_4096.jpg`, `earth_lights_2048.png`, `earth_specular_2048.jpg`, `earth_clouds_2048.png` — NASA Blue Marble set via the three.js examples.
+- `assets/textures/cairo_map.jpg` — Esri World Imagery export (Cairo region), credit: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Used under the Esri World Imagery terms with the on-page credit line.
 - Day 02 card photos (Wikimedia Commons):
   - 01 St Davids village and Cathedral — Manfred Heyde, CC BY-SA 3.0
   - 02 St Davids Coastline — Thomas Roberts (geograph.org.uk), CC BY-SA 2.0
@@ -137,6 +165,17 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
   - 07 Bishops Palace, St Davids — Niki.L, CC BY-SA 4.0
   - 08 St Davids Head — Alan Hughes (geograph.org.uk), CC BY-SA 2.0
   - 09 Sunset, St David’s — Jeff Gogarty (geograph.org.uk), CC BY-SA 2.0
+- Day 03 card photos (Wikimedia Commons):
+  - 01 Great Pyramids of Giza — Ricardo Liberato, CC BY 2.5
+  - 02 The Hanging Church, Old Cairo — Przemyslaw “Blueshade” Idzkiewicz; derivative work MrPanyGoff, CC BY-SA 2.5
+  - 03 Aerial view, Cairo — Matti Blume, CC BY-SA 4.0
+  - 04 Interior of the Church of Saints Sergius and Bacchus (Abu Serga) — Middle East Minorities, CC BY 4.0
+  - 05 Tree of the Virgin Mary, Al-Matariyya — Roland Unger, CC BY-SA 3.0
+  - 06 Babylon Fortress, Old Cairo — Ovedc, CC BY-SA 4.0
+  - 07 Cairo Tower at night — Jorge Láscar, CC BY 2.0
+  - 08 Cairo Tower and Qasr El Nil Bridge at sunset — Frank Schulenburg, CC BY-SA 2.0
+  - 09 Al-Azhar Park at sunset — Waynemowery, CC BY-SA 4.0
+  - 10 Nile felucca at sunset — Mustang Joe, CC0
 
 ## Notes
 

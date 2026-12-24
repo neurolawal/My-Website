@@ -182,19 +182,109 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Days 03–05 — SOFT (a slight glimpse) ----------
+    // ---------- Day 03 — OPEN (portrait card path on the real Cairo map globe) ----------
     {
-      status: "soft",
+      status: "open",
+      layout: "map-cards",
       day: 3,
-      city: "Cape Town",
-      country: "South Africa",
-      lat: -33.9249,
-      lon: 18.4241,
+      city: "Cairo",
+      country: "Egypt",
+      lat: 30.0444,
+      lon: 31.2357,
       date: "",
-      phrase: "Sawubona",
-      meaning: "hello, I see you — in Zulu",
-      note: "Here two oceans meet and mountains fall into the sea. “Sawubona” is a Zulu greeting that means “I see you.” I hope you always feel seen — today most of all."
+      phrase: "Ahlan",
+      meaning: "welcome, in Arabic",
+      note: "Cairo holds an old story in the middle of the noise. The Nile runs through it, the pyramids stand at its edge, and in Old Cairo the churches and the Roman walls sit close together. It is not the city that takes the spotlight. It is the one that quietly kept the story safe.",
+
+      // Built day: one scroll per slide. Portrait cards rise from below into
+      // view; text comes forward to meet you. The globe is a real satellite map
+      // of Cairo. pin + at = landmark marker on the globe (lat, lon).
+      orbit: "Ahlan \u2726 Cairo \u2726 ",
+      acts: [
+        {
+          tag: "Stop three",
+          img: "day03-01.jpg",
+          pin: "Great Pyramids of Giza",
+          at: [29.9792, 31.1342],
+          lines: ["Stop three:", "Cairo,", "Egypt."],
+          body: ""
+        },
+        {
+          tag: "24 December",
+          img: "day03-02.jpg",
+          pin: "The Hanging Church",
+          at: [30.0054, 31.2301],
+          lines: ["It's December 24\u2014", "one day before", "the birth of Christ."],
+          body: ""
+        },
+        {
+          tag: "That story",
+          img: "day03-03.jpg",
+          pin: "Cairo & the Nile",
+          at: [30.0470, 31.2250],
+          lines: ["We don't talk", "about Egypt", "enough in that", "story."],
+          body: ""
+        },
+        {
+          tag: "The flight",
+          img: "day03-04.jpg",
+          pin: "Abu Serga",
+          at: [30.0062, 31.2306],
+          lines: ["After Jesus was born,", "Herod went looking", "for him\u2014so Joseph,", "Mary, and Jesus", "fled to Egypt."],
+          body: ""
+        },
+        {
+          tag: "No spotlight",
+          img: "day03-05.jpg",
+          pin: "Tree of the Virgin Mary",
+          at: [30.1126, 31.2832],
+          lines: ["It wasn't the", "main stage.", "It didn't get", "the spotlight", "like Bethlehem."],
+          body: ""
+        },
+        {
+          tag: "Essential",
+          img: "day03-06.jpg",
+          pin: "Babylon Fortress",
+          at: [30.0061, 31.2297],
+          lines: ["Still, some places\u2014", "and some people\u2014", "are essential", "to a story without", "always being", "celebrated for it."],
+          body: ""
+        },
+        {
+          tag: "That mistake",
+          img: "day03-07.jpg",
+          pin: "Cairo Tower",
+          at: [30.0458, 31.2244],
+          lines: ["I don't want", "to make that", "mistake", "with you."],
+          body: ""
+        },
+        {
+          tag: "Primary or quiet",
+          img: "day03-08.jpg",
+          pin: "Qasr El Nil Bridge",
+          at: [30.0437, 31.2340],
+          lines: ["Whether your role", "is primary, central,", "or quiet behind", "the scenes,"],
+          body: "I want to keep reminding you how important you are."
+        },
+        {
+          tag: "Always grateful",
+          img: "day03-09.jpg",
+          pin: "Al-Azhar Park",
+          at: [30.0404, 31.2635],
+          lines: ["I'm always grateful", "for you, and I'll keep", "saying it for as long", "as I can."],
+          body: ""
+        },
+        {
+          tag: "Born",
+          img: "day03-10.jpg",
+          pin: "Nile felucca",
+          at: [30.0420, 31.2270],
+          lines: ["I'm grateful", "you were born."],
+          body: ""
+        }
+      ]
     },
+
+    // ---------- Days 04–05 — SOFT (a slight glimpse) ----------
     {
       status: "soft",
       day: 4,

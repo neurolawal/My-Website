@@ -1125,6 +1125,116 @@ body.day-cards .day-backdrop {
   .d2-body { display: none; }
 }
 
+/* ---------- built day (Day 03): portrait cards over the Cairo map globe ---------- */
+
+#globe-canvas { transition: opacity .35s ease; }
+body.day-map #globe-canvas { opacity: 0; visibility: hidden; }
+body.day-map #day-orbit,
+body.day-map #day-orbit-two,
+body.day-map #day-city,
+body.day-map #day-acts,
+body.day-map #day-cards { display: none; }
+body.day-map .day-backdrop {
+  background: linear-gradient(180deg, rgba(4, 6, 13, .78) 0%, rgba(4, 6, 13, .42) 30%, rgba(4, 6, 13, .08) 54%, rgba(4, 6, 13, 0) 72%);
+}
+#day-three {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.d3-scene { position: absolute; inset: 0; z-index: 0; }
+.d3-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.d3-fallback {
+  display: none;
+  position: absolute;
+  border-radius: 50%;
+  background:
+    url("assets/textures/cairo_map.jpg") 50% 50% / 260% 200% no-repeat,
+    #12203c;
+  box-shadow:
+    inset -40px -50px 90px rgba(0, 4, 16, .78),
+    inset 14px 16px 40px rgba(140, 190, 255, .2),
+    0 0 70px rgba(70, 125, 235, .45);
+}
+.d3-scene.is-fallback .d3-canvas { display: none; }
+.d3-scene.is-fallback .d3-fallback { display: block; }
+.d3-pins { position: absolute; inset: 0; z-index: 2; }
+.d3-orbit { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.d3-cards { z-index: 1; }
+.d3-acts { z-index: 2; }
+.d3-credit {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 3;
+  margin: 0;
+  max-width: 52vw;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  line-height: 1.4;
+  text-align: right;
+  color: rgba(232, 238, 252, .64);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .85);
+}
+.d3-card { z-index: 10; }
+/* empty, blurred ghost cards in the far lanes (no photo, no text) */
+.d3-ghost { z-index: 1; }
+.d3-ghost-in {
+  background: linear-gradient(148deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .12) 36%, rgba(255, 255, 255, .05) 64%, rgba(255, 255, 255, .18) 100%);
+  border-color: rgba(255, 255, 255, .26);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .45), 0 0 26px rgba(160, 190, 255, .18), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+.d3-ghost-in::after { display: none; }
+/* landmark pins on the Cairo map globe */
+.d3-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform, opacity; }
+.d3-pin-dot {
+  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+  background: #ffe8bd;
+  box-shadow: 0 0 8px 2px rgba(240, 194, 127, .9), 0 0 18px 6px rgba(240, 194, 127, .35);
+}
+.d3-pin.is-active .d3-pin-dot { left: -5px; top: -5px; width: 10px; height: 10px; }
+.d3-pin-ring {
+  position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid rgba(255, 228, 184, .85); opacity: 0; transform: scale(.5);
+}
+.d3-pin.is-active .d3-pin-ring { animation: d3pulse 2.2s ease-out infinite; }
+@keyframes d3pulse {
+  0% { opacity: .9; transform: scale(.5); }
+  70% { opacity: 0; transform: scale(1.6); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+.d3-pin-label {
+  position: absolute; left: 0; bottom: 14px; transform: translateX(-50%);
+  padding: 5px 11px; border-radius: 999px;
+  background: rgba(6, 10, 22, .74); border: 1px solid rgba(255, 255, 255, .22);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font-size: 9px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; line-height: 1.2;
+  color: #fdf3df; white-space: nowrap; opacity: 0; transition: opacity .25s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
+}
+.d3-pin.is-active .d3-pin-label { opacity: 1; }
+.d3-act .d2-title { font-size: clamp(30px, min(3.7vw, 6.1vh), 56px); }
+.d3-act .d2-body { max-width: 40ch; }
+
+@media (max-width: 819px) {
+  .d3-act .d2-title { font-size: clamp(27px, 8.2vw, 46px); }
+  .d3-act .d2-body { font-size: 13px; }
+  .d3-credit { right: 8px; bottom: 6px; max-width: 58vw; font-size: 8px; color: rgba(232, 238, 252, .68); }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .d3-act .d2-title { font-size: clamp(22px, 6vh, 38px); }
+  .d3-pin-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .d3-pin.is-active .d3-pin-ring { animation: none; }
+}
+
 /* ---------- toast (locked day click) ---------- */
 
 #toast {

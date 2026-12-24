@@ -43,6 +43,7 @@
   var dayScroll = document.getElementById('day-scroll');
   var dayEngineOne = window.DAY_ONE || null;
   var dayEngineTwo = window.DAY_TWO || null;
+  var dayEngineThree = window.DAY_THREE || null;
   var stageEngine = null; // engine of the open built day (kept while it fades out)
   var toastEl = document.getElementById('toast');
 
@@ -471,11 +472,13 @@
       '<p class="slot-text">' + (st === 'soft' ? 'This place opens in full on its day.' : 'Day ' + day + ' will come alive on this spinning globe.') + '</p>';
   }
 
-  // Day 01 runs the skyline corridor (day-one.js); Day 02 runs the card path (day-two.js).
+  // Day 01 runs the skyline corridor (day-one.js); Day 02 runs the card path (day-two.js);
+  // a "map-cards" day (Day 03, Cairo) runs portrait cards over a real city-map globe (day-three.js).
   function engineFor(i) {
     if (i < 0 || i >= N) return null;
     var c = CITIES[i];
     if (!c || !c.acts || !c.acts.length) return null;
+    if (c.layout === 'map-cards') return (dayEngineThree && dayEngineThree.has(c)) ? dayEngineThree : null;
     if (c.layout === 'cards') return (dayEngineTwo && dayEngineTwo.has(c)) ? dayEngineTwo : null;
     return (dayEngineOne && dayEngineOne.has(c)) ? dayEngineOne : null;
   }
@@ -490,10 +493,13 @@
     var built = isBuiltDay(dayOpen);
     var eng = built ? engineFor(dayOpen) : null;
     var cards = built && CITIES[dayOpen].layout === 'cards';
+    var mapCards = built && CITIES[dayOpen].layout === 'map-cards';
     document.documentElement.classList.toggle('day-built', built);
     body.classList.toggle('day-built', built);
     document.documentElement.classList.toggle('day-cards', cards);
     body.classList.toggle('day-cards', cards);
+    document.documentElement.classList.toggle('day-map', mapCards);
+    body.classList.toggle('day-map', mapCards);
     dayFTarget = 0;
     dayFv = 0;
     if (dayView) dayView.scrollTop = 0;
@@ -503,7 +509,7 @@
       stageEngine = eng;
       eng.mount(CITIES[dayOpen], dayOpen);
       if (dayScroll) dayScroll.style.height = ((CITIES[dayOpen].acts.length + 1) * H) + 'px';
-      if (three && three.loadHiRes) three.loadHiRes(); // sharper 8K Earth for the big day globe
+      if (!mapCards && three && three.loadHiRes) three.loadHiRes(); // sharper 8K Earth for the big day globe
     }
   }
 
