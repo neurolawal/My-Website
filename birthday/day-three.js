@@ -1,16 +1,17 @@
-/* Day 03 — Cairo. Portrait photo cards over a zoomed satellite-map globe.
+/* Day 03 (Cairo) and Day 04 (Antakya): portrait photo cards over a zoomed
+   satellite-map globe. The map frame comes from `map` on the city entry.
    - The day globe is a three.js sphere that works like a round window over a
-     map of Cairo. At each beat the view sits about 1.5 km wide over the stop
-     (assets/textures/cairo_pinNN.jpg, house-level detail). To go to the next
-     stop the view lifts out to a city overview (cairo_overview.jpg), glides
-     across, and settles into the next stop. Near stops slide across directly.
+     city map. At each stop the view sits about 1.5 km wide over the landmark
+     (assets/textures/<tex>_pinNN.jpg, house-level detail). To go to the next
+     stop the view lifts out to the city overview (<tex>_overview_6k/sm.jpg),
+     glides across, and settles into the next stop. Near stops slide across.
    - Landmark pins sit on their real map point and move with the map. The
      active pin sits at the same spot on the dome for every stop.
-   - Cards sit on two sides (left, right, left, right). The next card rises
-     from below the screen as you scroll; its text flies in from the front to
-     meet you. A finished card drifts back into the distance and softens.
-   - Empty, blurred ghost cards wait in the distance lanes so the start is
-     soft and the two sides stay in balance.
+   - Each slide docks at f = k + 1. The card and its text ride in together from
+     the side the globe roll starts from (near the globe's edge, out of view),
+     carried by the roll, and settle at the front. A finished card drifts back
+     into the distance and softens. The start (f = 0) is blank: no text, only
+     the globe and the empty ghost cards.
    Home page, Day 01 and Day 02 are not touched by this file. */
 window.DAY_THREE = (function () {
   'use strict';
@@ -35,14 +36,26 @@ window.DAY_THREE = (function () {
     ['#f0c27f', '240, 194, 127']
   ];
 
-  // Local map frame: metres east (x) and north (y) from a Cairo centre point.
-  var MAP = { lat: 30.0459, lon: 31.2087, mLat: 110574, mLon: 96354 };
-  var OVER = { half: 0.17 };                 // overview image: 0.34 deg x 0.34 deg (8192 px)
-  var NEAR = { half: 0.016 };                // per-stop image: 0.032 deg x 0.032 deg (2048 px)
-  var OVER_SX = 2 * OVER.half * MAP.mLon, OVER_SY = 2 * OVER.half * MAP.mLat;
-  var NEAR_SX = 2 * NEAR.half * MAP.mLon, NEAR_SY = 2 * NEAR.half * MAP.mLat;
-  var NEAR_INNER = 1440;                     // safe inner half-width (metres) of a near image
-  var NEAR_PAN_MAX = 1150;                   // closer than this: slide across, no fly-out
+  // Map frame per city: `map: { lat, lon, half, tex }` on the city entry. The
+  // overview image is a square in degrees (2*half x 2*half) around (lat, lon);
+  // each stop has one 0.032 deg x 0.032 deg near image. Missing map -> Cairo.
+  var MAP_FALLBACK = { lat: 30.0459, lon: 31.2087, half: 0.17, tex: 'cairo' };
+  var NEAR_HALF = 0.016;                     // per-stop image half-size in degrees (2048 px)
+  var M = null;                              // active map frame (set in mount)
+  var texKey = '';                           // texture set currently loaded
+  function makeMap(cfg) {
+    var c = cfg || MAP_FALLBACK;
+    var mLat = 110574, mLon = 111320 * Math.cos((Number(c.lat) || 0) * Math.PI / 180);
+    var overHalf = Number(c.half) || 0.17;
+    var nearSX = 2 * NEAR_HALF * mLon, nearSY = 2 * NEAR_HALF * mLat;
+    var inner = nearSX * 0.465;              // safe inner half-width (metres) of a near image
+    return {
+      lat: Number(c.lat) || 0, lon: Number(c.lon) || 0, mLat: mLat, mLon: mLon,
+      overSX: 2 * overHalf * mLon, overSY: 2 * overHalf * mLat,
+      nearSX: nearSX, nearSY: nearSY, inner: inner, panMax: inner * 0.8,
+      tex: String(c.tex || 'cairo')
+    };
+  }
 
   // Empty, blurred ghost cards in the far lanes (side: -1 left, +1 right).
   var GHOSTS = [
@@ -55,12 +68,10 @@ window.DAY_THREE = (function () {
     { side: 1, dx: 0.028, dy: 0.108, sc: 0.23, rot: 4, op: 0.25, bl: 3.6 }
   ];
 
-  var RISE = 0.5;                 // scroll distance (before its beat) a card needs to rise from below
-
   var mountedIdx = -1;
   var rootEl, stepEl, cueEl;
   var sceneEl = null, canvasEl = null, pinsEl = null, orbitEl = null, orbitPath = null, orbitG = null, orbitTp = null, fallbackEl = null;
-  var cardEls = [], ghostEls = [], actEls = [], pinEls = [], pinMap = [];
+  var cardEls = [], ghostEls = [], actEls = [], pinEls = [], pinMap = [], entrySides = [];
   var total = 0, maxStep = 0;
   var lastGeo = '', lastMetGeo = '', activeAct = -1, met = null;
 
@@ -101,7 +112,8 @@ window.DAY_THREE = (function () {
       m.vpy = H * 0.42;
       m.farX = function (side) { return cx + side * W * 0.175; };
       m.farY = H * 0.085;
-      m.startY = H * 1.12;
+      m.enterY = H * 0.56;              // start height near the globe's side edge
+      m.arc = H * 0.018;
     } else {
       var cw2 = clamp(W * 0.48, 170, 250);
       var ch2 = cw2 * 1.5;
@@ -112,7 +124,8 @@ window.DAY_THREE = (function () {
       m.vpy = H * 0.36;
       m.farX = function (side) { return cx + side * W * 0.27; };
       m.farY = H * 0.035;
-      m.startY = H * 1.10;
+      m.enterY = H * 0.50;
+      m.arc = H * 0.012;
     }
     return m;
   }
@@ -242,24 +255,29 @@ window.DAY_THREE = (function () {
     return tex;
   }
 
+  var overReq = 0;
   function ensureOver() {
-    if (overState !== 0 || !texLoader) return;
+    if (overState !== 0 || !texLoader || !M) return;
     overState = 1;
+    var req = ++overReq, tk = M.tex;
     var big = !!(renderer && renderer.capabilities.isWebGL2 && renderer.capabilities.maxTextureSize >= 6144);
-    var url = BASE + 'assets/textures/' + (big ? 'cairo_overview_6k.jpg' : 'cairo_overview_sm.jpg') + '?v=28';
+    var url = BASE + 'assets/textures/' + tk + (big ? '_overview_6k.jpg' : '_overview_sm.jpg') + '?v=29';
     texLoader.load(url, function (tex) {
+      if (req !== overReq || !M || M.tex !== tk) return;
       overTex = prepTex(tex);
       overState = 2;
-    }, undefined, function () { overState = 3; });
+    }, undefined, function () { if (req === overReq) overState = 3; });
   }
 
   function ensureNear(k) {
-    if (k < 0 || k >= total || !texLoader) return;
+    if (k < 0 || k >= total || !texLoader || !M) return;
     var n = nearTex[k];
     if (!n) n = nearTex[k] = { tex: null, s: 0 };
     if (n.s !== 0) return;
+    var tk = M.tex;
     n.s = 1;
-    texLoader.load(BASE + 'assets/textures/cairo_pin' + pad2(k + 1) + '.jpg?v=28', function (tex) {
+    texLoader.load(BASE + 'assets/textures/' + tk + '_pin' + pad2(k + 1) + '.jpg?v=29', function (tex) {
+      if (!M || M.tex !== tk) return;
       n.tex = prepTex(tex);
       n.s = 2;
     }, undefined, function () { n.s = 3; });
@@ -293,9 +311,9 @@ window.DAY_THREE = (function () {
         uN: { value: new THREE.Vector3(0, 0.83, -0.56) },
         uAnchor: { value: new THREE.Vector2(0, 0) },
         uRg: { value: 1500 },
-        uOver: { value: new THREE.Vector4(0, 0, OVER_SX, OVER_SY) },
-        uNearA: { value: new THREE.Vector4(0, 0, NEAR_SX, NEAR_SY) },
-        uNearB: { value: new THREE.Vector4(0, 0, NEAR_SX, NEAR_SY) },
+        uOver: { value: new THREE.Vector4(0, 0, M ? M.overSX : 0, M ? M.overSY : 0) },
+        uNearA: { value: new THREE.Vector4(0, 0, M ? M.nearSX : 0, M ? M.nearSY : 0) },
+        uNearB: { value: new THREE.Vector4(0, 0, M ? M.nearSX : 0, M ? M.nearSY : 0) },
         uW: { value: new THREE.Vector3(0, 0, 0) },
         sunDir: { value: sunDir }
       },
@@ -434,7 +452,7 @@ window.DAY_THREE = (function () {
   }
 
   function drawGlobe(f, time, reduced, W, H, R, cx, cy, actIdx) {
-    if (!renderer) return;
+    if (!renderer || !M) return;
     layoutThree(W, H, R, cx, cy);
 
     // at the beats the view is ~1.5 km wide on a laptop screen; wider screens zoom out a
@@ -445,7 +463,7 @@ window.DAY_THREE = (function () {
     ensureNear(actIdx + 1);
     if (actIdx > 0) ensureNear(actIdx - 1);
 
-    var tt = f - 0.5;                      // beat k sits at tt = k
+    var tt = f - 1;                        // stop k sits at tt = k (f = k + 1)
     var iA = Math.floor(tt);
     var ax, ay, rg, overW = 0, wA = 0, wB = 0, ia = -1, ib = -1, nearWa = 0, nearWb = 0;
     if (!n) return;
@@ -465,9 +483,9 @@ window.DAY_THREE = (function () {
         ia = iA; nearWa = 1; rg = RgNear;
       } else if (s >= 1) {
         ia = iA + 1; nearWa = 1; rg = RgNear;
-      } else if (d <= NEAR_PAN_MAX) {
+      } else if (d <= M.panMax) {
         // close stops: slide across, dipping a little closer so both images cover the view
-        var Rpan = clamp((NEAR_INNER - d / 2) / kVis, 0.5 * RgNear, RgNear);
+        var Rpan = clamp((M.inner - d / 2) / kVis, 0.5 * RgNear, RgNear);
         var buf = Math.min(ss(0, 0.35, s), ss(1, 0.65, s));
         rg = RgNear - (RgNear - Rpan) * buf;
         ia = iA; ib = iA + 1;
@@ -504,9 +522,9 @@ window.DAY_THREE = (function () {
     U.uAnchor.value.set(ax, ay);
     U.uRg.value = rg;
     U.uF.value.copy(uF); U.uE.value.copy(uE); U.uN.value.copy(uN);
-    U.uOver.value.set(0, 0, OVER_SX, OVER_SY);
-    if (ta) { U.nearA.value = ta; U.uNearA.value.set(pinMap[ia].x, pinMap[ia].y, NEAR_SX, NEAR_SY); } else { U.nearA.value = blankTex; }
-    if (tb) { U.nearB.value = tb; U.uNearB.value.set(pinMap[ib].x, pinMap[ib].y, NEAR_SX, NEAR_SY); } else { U.nearB.value = blankTex; }
+    U.uOver.value.set(0, 0, M.overSX, M.overSY);
+    if (ta) { U.nearA.value = ta; U.uNearA.value.set(pinMap[ia].x, pinMap[ia].y, M.nearSX, M.nearSY); } else { U.nearA.value = blankTex; }
+    if (tb) { U.nearB.value = tb; U.uNearB.value.set(pinMap[ib].x, pinMap[ib].y, M.nearSX, M.nearSY); } else { U.nearB.value = blankTex; }
     U.overMap.value = overTex || blankTex;
     U.uW.value.set(overW, wA, wB);
 
@@ -550,6 +568,7 @@ window.DAY_THREE = (function () {
 
     var acts = city.acts || [];
     total = acts.length;
+    M = makeMap(city.map);
     var cardsHTML = '', ghostsHTML = '', actsHTML = '', pinsHTML = '';
     cardEls = []; ghostEls = []; actEls = []; pinEls = []; pinMap = [];
 
@@ -599,8 +618,8 @@ window.DAY_THREE = (function () {
       // landmark pin: real map point (metres east/north of the Cairo centre)
       var at = (a.at && a.at.length === 2) ? a.at : [city.lat, city.lon];
       pinMap.push({
-        x: (Number(at[1]) - MAP.lon) * MAP.mLon,
-        y: (Number(at[0]) - MAP.lat) * MAP.mLat
+        x: (Number(at[1]) - M.lon) * M.mLon,
+        y: (Number(at[0]) - M.lat) * M.mLat
       });
       pinsHTML +=
         '<div class="d3-pin" data-pin="' + k + '">' +
@@ -653,8 +672,21 @@ window.DAY_THREE = (function () {
       maxStep = Math.max(maxStep, Math.sqrt(sdx * sdx + sdy * sdy));
     }
 
+    // Entry side per slide: the side the globe roll starts from (+1 = the card
+    // and text come in from the right, -1 = from the left). It follows the real
+    // direction of the hop; mostly north/south hops use the card's own lane.
+    entrySides = [];
+    for (i = 0; i < pinMap.length; i++) {
+      var ex = (i === 0) ? pinMap[0].x : (pinMap[i].x - pinMap[i - 1].x);
+      var ey = (i === 0) ? pinMap[0].y : (pinMap[i].y - pinMap[i - 1].y);
+      var lane = (i % 2 === 0) ? -1 : 1;
+      var ed = Math.sqrt(ex * ex + ey * ey);
+      entrySides[i] = (ed > 60 && Math.abs(ex) >= ed * 0.35) ? (ex > 0 ? 1 : -1) : lane;
+    }
+
     rootEl.style.opacity = '0';
     rootEl.style.visibility = 'hidden';
+    rootEl.style.setProperty('--d3-fallback', 'url("' + BASE + 'assets/textures/' + M.tex + '_overview_sm.jpg?v=29")');
 
     var orbit = String(city.orbit || 'Ahlan \u2726 Cairo \u2726 ');
     if (orbitTp) orbitTp.textContent = new Array(9).join(orbit);
@@ -663,10 +695,19 @@ window.DAY_THREE = (function () {
     lastGeo = '';
     lastMetGeo = '';
     activeAct = -1;
+    if (M.tex !== texKey) {
+      texKey = M.tex;
+      for (var ti = 0; ti < nearTex.length; ti++) {
+        if (nearTex[ti] && nearTex[ti].tex && nearTex[ti].tex.dispose) nearTex[ti].tex.dispose();
+      }
+      if (overTex && overTex.dispose) overTex.dispose();
+      overTex = null;
+      overState = 0;
+    }
     nearTex = [];
-    overState = overTex ? 2 : 0;
 
     initThree();
+    if (texLoader) { ensureOver(); ensureNear(0); ensureNear(1); }
   }
 
   // ============================================================
@@ -741,31 +782,35 @@ window.DAY_THREE = (function () {
     }
 
     // ---- real cards ----
-    // Card k meets its text at the front at f = k + 0.5.
-    // Before that it rises from below the screen; after that it drifts back
+    // Card k docks at the front at f = k + 1 (u = f - k: 0..1 arrival, > 1 done).
+    // It rides in from the side the globe roll starts from, out of view near
+    // the globe's edge, and grows into its slot. A finished card drifts back
     // into its far lane, turns blurred and lines up in the distance.
     for (var k = 0; k < cardEls.length; k++) {
       var C = cardEls[k];
       var side = C.side;
-      var d = (k + 0.5) - f;
-      var x, y, scale, alphaC, blur, zI;
-      if (d > 0) {
-        if (d >= RISE) {
-          if (C.vis !== false) { C.vis = false; C.el.style.visibility = 'hidden'; C.el.style.opacity = '0'; }
-          continue;
-        }
-        // rising from below: jumps up into its slot as the beat arrives
-        var pr = 1 - d / RISE;                // 0 = just below the screen, 1 = at the slot
-        var e = 1 - Math.pow(1 - pr, 2.6);    // ease-out: rises fast, then settles
-        x = met.cardX(side);
-        y = met.startY + (met.cardY - met.startY) * e;
-        scale = 0.86 + 0.14 * e;
-        alphaC = ss(0.02, 0.45, pr);
-        blur = (1 - e) * 2.4;
-        zI = Math.round(400 + 1600 * pr);
+      var u = f - k;
+      if (u <= 0.001) {
+        if (C.vis !== false) { C.vis = false; C.el.style.visibility = 'hidden'; C.el.style.opacity = '0'; }
+        continue;
+      }
+      var x, y, scale, alphaC, blur, zI, rot = 0;
+      if (u <= 1) {
+        // arriving with the roll: sideways from the entry edge into the slot
+        var es = entrySides[k] || side;
+        var p = ss(0.08, 0.92, u);
+        var startX = cx + es * (W / 2 + met.cw * 0.86);
+        var startY = met.enterY;
+        x = startX + (met.cardX(side) - startX) * p;
+        y = startY + (met.cardY - startY) * p - Math.sin(p * Math.PI) * met.arc;
+        scale = 0.60 + 0.40 * p;
+        rot = es * 5 * (1 - p);
+        alphaC = ss(0.02, 0.22, p);
+        blur = (1 - p) * 2.6;
+        zI = Math.round(300 + 1800 * p);
       } else {
         // finished: drifts back into its side lane, turns slightly blurred and faint
-        var a = -d;
+        var a = u - 1;
         var tc = 1 + 1.6 * Math.sqrt(a);
         var fx = met.farX(side);
         var xs = met.cardX(side);
@@ -786,49 +831,59 @@ window.DAY_THREE = (function () {
       C.el.style.left = x.toFixed(1) + 'px';
       C.el.style.top = y.toFixed(1) + 'px';
       C.el.style.opacity = alphaC.toFixed(3);
-      C.el.style.transform = 'translate(-50%,-50%) scale(' + scale.toFixed(3) + ')';
+      C.el.style.transform = 'translate(-50%,-50%) scale(' + scale.toFixed(3) + ')' + (Math.abs(rot) > 0.02 ? ' rotate(' + rot.toFixed(2) + 'deg)' : '');
       C.el.style.zIndex = String(zI);
       C.el.style.filter = blur > 0.05 ? 'blur(' + blur.toFixed(2) + 'px)' : 'none';
     }
 
-    // ---- text: waits in the centre distance, flies to its side, passes through ----
+    // ---- text: rides the same roll as the card and docks with it ----
     for (k = 0; k < actEls.length; k++) {
       var Ae = actEls[k];
       var el = Ae.el;
-      var t = 2 * (k + 1 - f);
-      var alphaA = ss(2.62, 1.55, t) * ss(0.34, 0.78, t) * vis;
-      if (t <= 0.3 || alphaA <= 0.002) {
+      var ua = f - k;                       // docks at ua = 1
+      if (ua <= 0.001) {
+        if (Ae.vis !== false) { Ae.vis = false; el.style.visibility = 'hidden'; el.setAttribute('aria-hidden', 'true'); }
+        continue;
+      }
+      var pa = ss(0.08, 0.92, Math.min(1, ua));
+      var ta = Math.max(0, ua - 1);
+      var alphaA = ss(0.10, 0.46, pa) * (1 - ss(0.08, 0.50, ta)) * vis;
+      if (alphaA <= 0.002) {
         if (Ae.vis !== false) { Ae.vis = false; el.style.visibility = 'hidden'; el.setAttribute('aria-hidden', 'true'); }
         continue;
       }
       if (Ae.vis !== true) { Ae.vis = true; el.style.visibility = 'visible'; el.setAttribute('aria-hidden', 'false'); }
-      var sT = 1 / t;
+      var esT = entrySides[k] || Ae.side;
       var slotX = met.textX(Ae.side);          // Ae.side is the CARD side; text sits opposite
-      var tx = cx + (slotX - cx) * sT;
-      var ty = met.vpy + (met.textY - met.vpy) * sT;
+      var startXT = cx + esT * (W / 2 + met.tw * 0.5 + 64);
+      var tx = startXT + (slotX - startXT) * pa;
+      var ty = met.textY;
       el.style.left = tx.toFixed(1) + 'px';
       el.style.top = ty.toFixed(1) + 'px';
       el.style.opacity = alphaA.toFixed(3);
-      el.style.transform = 'translate(-50%,-50%) scale(' + sT.toFixed(3) + ')';
-      el.style.zIndex = String(Math.round(2000 + 1000 / t));
+      el.style.transform = 'translate(-50%,-50%)';
+      el.style.zIndex = String(Math.round(2000 + 1000 * (1 - pa)));
+      var tb = (1 - pa) * 1.8;
+      el.style.filter = tb > 0.05 ? 'blur(' + tb.toFixed(2) + 'px)' : 'none';
 
-      // words rise in one by one as the text approaches
-      var p = ss(2.15, 1.70, t);
+      // words slide in from the entry side, one by one, with the roll
+      var wp = ss(0.16, 0.86, pa);
       var n = Ae.n || 1;
       for (var j = 0; j < Ae.words.length; j++) {
-        var w0 = (j / n) * 0.55;
-        var rin = ss(w0, w0 + 0.45, p);
-        var yw = (1 - rin) * 112;
+        var w0 = (j / n) * 0.5;
+        var rin = ss(w0, w0 + 0.45, wp);
         var w = Ae.words[j];
-        var cur = 'translate3d(0,' + yw.toFixed(2) + '%,0)';
+        var cur = 'translate3d(' + (esT * (1 - rin) * 112).toFixed(2) + '%,0,0)';
         if (cur !== w._t) { w.style.transform = cur; w._t = cur; }
       }
-      if (Ae.kicker) Ae.kicker.style.opacity = ss(2.25, 1.80, t).toFixed(3);
-      if (Ae.body) Ae.body.style.opacity = ss(2.00, 1.55, t).toFixed(3);
+      if (Ae.kicker) Ae.kicker.style.opacity = ss(0.55, 0.95, pa).toFixed(3);
+      if (Ae.body) Ae.body.style.opacity = ss(0.58, 1.0, pa).toFixed(3);
     }
 
     // ---- step + cue ----
-    var act = Math.min(total - 1, Math.max(0, Math.floor(f)));
+    // The active slide is the one the globe is rolling toward (or resting on).
+    var act = Math.min(total - 1, Math.max(0, Math.ceil(f - 0.0001) - 1));
+    if (stepEl) stepEl.style.opacity = ss(0.012, 0.08, f).toFixed(3);
     if (act !== activeAct) {
       activeAct = act;
       if (stepEl) {
@@ -841,8 +896,10 @@ window.DAY_THREE = (function () {
       cueEl.style.opacity = (0.3 + 0.7 * nearEnd).toFixed(3);
     }
 
-    // ---- Cairo map globe + landmark pins ----
-    drawGlobe(f, time, reduced, W, H, R, cx, cy, act);
+    // ---- map globe + landmark pins ----
+    // At the blank start (f = 0) no pin is active, so no pin label shows.
+    var pinAct = f < 0.02 ? -1 : act;
+    drawGlobe(f, time, reduced, W, H, R, cx, cy, pinAct);
   }
 
   return {

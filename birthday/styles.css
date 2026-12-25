@@ -1152,7 +1152,7 @@ body.day-map .day-backdrop {
   position: absolute;
   border-radius: 50%;
   background:
-    url("assets/textures/cairo_overview_sm.jpg") 50% 50% / cover no-repeat,
+    var(--d3-fallback, url("assets/textures/cairo_overview_sm.jpg")) 50% 50% / cover no-repeat,
     #12203c;
   box-shadow:
     inset -40px -50px 90px rgba(0, 4, 16, .78),

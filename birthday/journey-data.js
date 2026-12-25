@@ -192,6 +192,8 @@ window.JOURNEY = {
       lat: 30.0444,
       lon: 31.2357,
       date: "",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: 30.0459, lon: 31.2087, half: 0.17, tex: "cairo" },
       phrase: "Ahlan",
       meaning: "welcome, in Arabic",
       note: "Cairo holds an old story in the middle of the noise. The Nile runs through it, the pyramids stand at its edge, and in Old Cairo the churches and the Roman walls sit close together. It is not the city that takes the spotlight. It is the one that quietly kept the story safe.",
@@ -284,19 +286,112 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Days 04–05 — SOFT (a slight glimpse) ----------
+    // ---------- Day 04 — OPEN (portrait card path on the real Antakya map globe) ----------
     {
-      status: "soft",
+      status: "open",
+      layout: "map-cards",
       day: 4,
-      city: "Lagos",
-      country: "Nigeria",
-      lat: 6.5244,
-      lon: 3.3792,
+      city: "Antakya",
+      country: "Turkey",
+      lat: 36.2021,
+      lon: 36.1600,
       date: "",
-      phrase: "Ẹ káàbọ̀",
-      meaning: "welcome, in Yoruba",
-      note: "Welcome to Lagos, where the music never stops and every street finds a reason to celebrate. I built you this one because you are the kind of home I always want to come back to."
+      phrase: "Hoş geldiniz",
+      meaning: "welcome, in Turkish",
+      note: "Antakya is the old city of Antioch, where the followers of Jesus were first called Christians. It sits where the Asi River curves past old stone streets, with the mountain watching over it. It is a quiet place that carried a great story — and still does.",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: 36.20235, lon: 36.1677, half: 0.05, tex: "antakya" },
+
+      // One scroll per slide. The globe rolls sideways (or flies out to the city
+      // overview for hops over ~1 km); the card and its text ride in from the
+      // side the roll starts from and dock together at the front.
+      // pin + at = landmark marker on the globe (lat, lon).
+      orbit: "Antioch ✦ Antakya ✦ ",
+      acts: [
+        {
+          tag: "Stop four",
+          img: "day04-01.jpg",
+          pin: "Antakya & the Asi River",
+          at: [36.2026, 36.1610],
+          lines: ["Stop four:", "Antakya,", "Turkey."],
+          body: "Once known as Antioch."
+        },
+        {
+          tag: "25 December",
+          img: "day04-02.jpg",
+          pin: "Saray Caddesi",
+          at: [36.1982, 36.1608],
+          lines: ["Today is", "December 25th.", "Merry Christmas,", "my love."],
+          body: ""
+        },
+        {
+          tag: "God's love",
+          img: "day04-03.jpg",
+          pin: "Saints Peter & Paul Church",
+          at: [36.2001, 36.1610],
+          lines: ["Christmas is", "about God's love:"],
+          body: "giving us His son, Jesus Christ."
+        },
+        {
+          tag: "First called Christians",
+          img: "day04-04.jpg",
+          pin: "Cave Church of St. Peter",
+          at: [36.2094, 36.1782],
+          lines: ["Antioch isn't", "where Jesus", "was born.", "It's a product of it:"],
+          body: "the city where His followers were first called Christians."
+        },
+        {
+          tag: "Why today",
+          img: "day04-05.jpg",
+          pin: "Old Antakya Street",
+          at: [36.2018, 36.1640],
+          lines: ["That's why I", "picked it today."],
+          body: "It reminds me of a moment that produced something lasting in my life."
+        },
+        {
+          tag: "July & August 2025",
+          img: "day04-06.jpg",
+          pin: "Old Antakya Courtyard",
+          at: [36.2014, 36.1636],
+          lines: ["If you remember", "July and August 2025,"],
+          body: "that period became a marker of a love that reaches beyond oneself."
+        },
+        {
+          tag: "Love as charity",
+          img: "day04-07.jpg",
+          pin: "Old Asi Bridge",
+          at: [36.1953, 36.1566],
+          lines: ["Love as charity.", "Christ-like,", "unforced."],
+          body: ""
+        },
+        {
+          tag: "It was you",
+          img: "day04-08.jpg",
+          pin: "Mount Silpius",
+          at: [36.1994, 36.1783],
+          lines: ["I'm very grateful", "it was you,"],
+          body: "because even setting romance aside, if it had been anyone else, I'd still be telling the exact same story."
+        },
+        {
+          tag: "A permanent fixture",
+          img: "day04-09.jpg",
+          pin: "Antakya Night Skyline",
+          at: [36.2020, 36.1600],
+          lines: ["I might not be able", "to paint it well", "with my words,"],
+          body: "but that event changed me as a person. It's a permanent fixture in my life now; I'll keep holding onto it and telling the story for as long as I can."
+        },
+        {
+          tag: "Born",
+          img: "day04-10.jpg",
+          pin: "Starlit Antakya",
+          at: [36.1986, 36.1615],
+          lines: ["Again, I'm very", "grateful", "that you were born."],
+          body: ""
+        }
+      ]
     },
+
+    // ---------- Day 05 — SOFT (a slight glimpse) ----------
     {
       status: "soft",
       day: 5,
@@ -309,7 +404,6 @@ window.JOURNEY = {
       meaning: "thank you, in Japanese",
       note: "Kyoto moves slowly: stone gardens, paper lanterns, plum blossoms in the quiet. Thank you for every ordinary day you turn into something gentle."
     },
-
     // ---------- Days 06–22 — LOCKED (hidden) ----------
     // The lat/lon below only move the globe. Swap in the real city when you pick it.
     { status: "locked", lat: 48.8566, lon: 2.3522 },    // Day 06

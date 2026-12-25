@@ -74,6 +74,9 @@
   var snapTimer = 0, snapTarget = null;
   var three = null, cityData = [], fallbackMode = false, finished = false;
   var dayOpen = -1, dayReturnFocus = null, toastTimer = 0;
+  // Docking for map-card days (Day 03, Day 04): one small scroll = one slide.
+  var dayDock = 0, dayDockLockUntil = 0, dayDockLastWheel = 0, dayDockWheelAcc = 0;
+  var dayDockProg = false, dayDockProgTimer = 0, dayDockSnapTimer = 0, dayDockTouchY = null;
 
   // ============================================================
   //  CONTENT
@@ -345,6 +348,31 @@
     window.scrollTo({ top: y, behavior: (instant || REDUCED) ? 'auto' : 'smooth' });
   }
 
+  // ---------- map-card days: slide docking ----------
+  function isMapDay() {
+    return dayOpen >= 0 && !!(CITIES[dayOpen] && CITIES[dayOpen].layout === 'map-cards') && isBuiltDay(dayOpen);
+  }
+  // Dock the day view on slide k (k = 0 is the blank start). The engine's own
+  // smoothing carries the globe turn, the card and the text to slide k at once.
+  function dockSlide(k, instant) {
+    if (!isMapDay()) return;
+    var acts = CITIES[dayOpen].acts.length;
+    k = clamp(k, 0, acts);
+    dayDock = k;
+    dayFTarget = k;
+    if (!dayView) return;
+    dayDockProg = true;
+    clearTimeout(dayDockProgTimer);
+    dayDockProgTimer = setTimeout(function () { dayDockProg = false; }, 1500);
+    if (instant || REDUCED) {
+      dayView.scrollTop = k * H;
+      dayDockProg = false;
+      return;
+    }
+    try { dayView.scrollTo({ top: k * H, behavior: 'smooth' }); }
+    catch (e) { dayView.scrollTop = k * H; dayDockProg = false; }
+  }
+
   // ============================================================
   //  UI UPDATE (panels, rail, ribbon, markers)
   // ============================================================
@@ -502,6 +530,13 @@
     body.classList.toggle('day-map', mapCards);
     dayFTarget = 0;
     dayFv = 0;
+    dayDock = 0;
+    dayDockLockUntil = 0;
+    dayDockWheelAcc = 0;
+    dayDockProg = false;
+    dayDockTouchY = null;
+    clearTimeout(dayDockProgTimer);
+    clearTimeout(dayDockSnapTimer);
     if (dayView) dayView.scrollTop = 0;
     if (eng) {
       // switching straight from another built day: hide the old stage at once
@@ -1045,12 +1080,70 @@
     dayView.addEventListener('scroll', function () {
       if (!isBuiltDay(dayOpen)) return;
       var acts = CITIES[dayOpen].acts.length;
+      if (isMapDay()) {
+        if (dayDockProg) {
+          if (Math.abs(dayView.scrollTop - dayDock * H) < 2) dayDockProg = false;
+          return;
+        }
+        // scrollbar drag (or any other native scroll): dock to the nearest slide
+        var raw = clamp(dayView.scrollTop / H, 0, acts);
+        var k = clamp(Math.round(raw), 0, acts);
+        if (Math.abs(raw - k) < 0.2 && k !== dayDock) { dayDock = k; dayFTarget = k; }
+        clearTimeout(dayDockSnapTimer);
+        dayDockSnapTimer = setTimeout(function () {
+          if (!isMapDay() || dayDockProg) return;
+          if (Math.abs(dayView.scrollTop - dayDock * H) > 2) dockSlide(dayDock);
+        }, 180);
+        return;
+      }
       dayFTarget = clamp(dayView.scrollTop / H, 0, acts);
+    }, { passive: true });
+    // map-card days: one wheel gesture (or one swipe) moves exactly one slide
+    dayView.addEventListener('wheel', function (e) {
+      if (!isMapDay()) return;
+      e.preventDefault();
+      var now = Date.now();
+      if (now - dayDockLastWheel > 120) dayDockWheelAcc = 0;
+      dayDockLastWheel = now;
+      if (now < dayDockLockUntil) return;     // same gesture / trackpad momentum
+      dayDockWheelAcc += e.deltaY * (e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? H : 1));
+      if (Math.abs(dayDockWheelAcc) >= 22) {
+        var dir = dayDockWheelAcc > 0 ? 1 : -1;
+        dayDockWheelAcc = 0;
+        dayDockLockUntil = now + 700;
+        dockSlide(dayDock + dir);
+      }
+    }, { passive: false });
+    dayView.addEventListener('touchstart', function (e) {
+      if (!isMapDay()) return;
+      dayDockTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+    }, { passive: true });
+    dayView.addEventListener('touchmove', function (e) {
+      if (!isMapDay()) return;
+      e.preventDefault();
+    }, { passive: false });
+    dayView.addEventListener('touchend', function (e) {
+      if (!isMapDay() || dayDockTouchY == null) return;
+      var t = e.changedTouches && e.changedTouches[0];
+      var y0 = dayDockTouchY;
+      dayDockTouchY = null;
+      if (!t) return;
+      var dy = y0 - t.clientY;
+      if (Math.abs(dy) < 28) return;
+      dockSlide(dayDock + (dy > 0 ? 1 : -1));
     }, { passive: true });
     window.addEventListener('popstate', syncFromHash);
     window.addEventListener('hashchange', syncFromHash);
     window.addEventListener('keydown', function (e) {
-      if ((e.key === 'Escape' || e.key === 'Esc') && dayOpen >= 0) closeDay();
+      if ((e.key === 'Escape' || e.key === 'Esc') && dayOpen >= 0) { closeDay(); return; }
+      if (!isMapDay() || e.metaKey || e.ctrlKey || e.altKey) return;
+      var tagEl = e.target && e.target.tagName ? e.target.tagName : '';
+      if (tagEl === 'INPUT' || tagEl === 'TEXTAREA' || tagEl === 'BUTTON') return;
+      var key = e.key;
+      if (key === 'ArrowDown' || key === 'PageDown' || (key === ' ' && !e.shiftKey)) { e.preventDefault(); dockSlide(dayDock + 1); }
+      else if (key === 'ArrowUp' || key === 'PageUp' || (key === ' ' && e.shiftKey)) { e.preventDefault(); dockSlide(dayDock - 1); }
+      else if (key === 'Home') { e.preventDefault(); dockSlide(0); }
+      else if (key === 'End') { e.preventDefault(); dockSlide(CITIES[dayOpen].acts.length); }
     });
 
     var resizeTimer = 0;

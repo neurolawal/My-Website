@@ -48,8 +48,8 @@ a `status`:
 - `locked`: blurred out, no globe marker, clicking shows "still a secret".
   Its `lat`/`lon` still turn the globe to a spot on Earth.
 
-Current state: Day 01 Dubai, Day 02 St Davids and Day 03 Cairo are `open`.
-Days 04–05 (Lagos, Kyoto) are `soft`. Days 06–22 are `locked` (change their
+Current state: Day 01 Dubai, Day 02 St Davids, Day 03 Cairo and Day 04 Antakya
+are `open`. Day 05 (Kyoto) is `soft`. Days 06–22 are `locked` (change their
 coordinates and add content when you pick the city).
 
 - `lat`: + North, - South. `lon`: + East, - West.
@@ -110,23 +110,32 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
   in `assets/cards/`) plus `tag`, `lines` and optional `body`, same as Day 01.
 - Day 01 is unchanged and still uses `day-one.js`.
 
-### Built day (Day 03 — Cairo, portrait cards on a city-map globe)
+### Built day (Day 03 — Cairo, Day 04 — Antakya: portrait cards on a city-map globe)
 
-Add `layout: "map-cards"` to a city entry with `acts` and it uses `day-three.js`
-(`window.DAY_THREE`).
+Add `layout: "map-cards"` plus a `map: { lat, lon, half, tex }` frame to a city
+entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
 
-- The day globe is a round window over a real satellite map of Cairo (three.js,
+- The day globe is a round window over a real satellite map of the city (three.js,
   same round, glowing globe as the home page, but the surface is the actual
   city). At every stop the view sits about 1.5 km wide over the landmark, so
-  houses, streets and the Nile are sharp. Each stop has its own near map
-  (`assets/textures/cairo_pinNN.jpg`, 2048 px, 0.032° × 0.032° around the pin).
+  houses and streets are sharp. Each stop has its own near map
+  (`assets/textures/<tex>_pinNN.jpg`, 2048 px, 0.032° × 0.032° around the pin).
   To go to the next stop the view lifts out to a city overview
-  (`cairo_overview_6k.jpg`, or `cairo_overview_sm.jpg` on smaller GPUs), glides
-  across the city, and settles into the next stop. Close stops
-  (Qasr El Nil Bridge) slide across directly. The globe keeps the blue sky,
-  stars, curved horizon and atmosphere glow, plus a light idle drift.
-  A small credit line shows: "Map: Esri World Imagery — Esri, Maxar, Earthstar
-  Geographics, and the GIS User Community".
+  (`<tex>_overview_6k.jpg`, or `<tex>_overview_sm.jpg` on smaller GPUs), glides
+  across the city, and settles into the next stop. Close stops slide across
+  directly. The globe keeps the blue sky, stars, curved horizon and atmosphere
+  glow, plus a light idle drift. A small credit line shows: "Map: Esri World
+  Imagery — Esri, Maxar, Earthstar Geographics, and the GIS User Community".
+- Scroll dock: each slide docks at one scroll step (f = k + 1), and one small
+  wheel, swipe or arrow-key move docks the next slide. The scroll locks to
+  slides. The globe turns, and the card and its text finish arriving by
+  themselves: no extra scroll is needed.
+- The start (f = 0) is blank: no slide text, no active pin, no step label. Only
+  the map globe and the empty, blurred ghost cards show.
+- The card and its text ride the same sideways roll as the globe. They enter
+  from the screen edge near the globe (still out of view), from the side the
+  roll starts from (the hop direction; mostly north/south hops use the card's
+  lane), and they dock together at the front. Left/right alternation stays.
 - Each act needs `pin` (the landmark name) and `at: [lat, lon]` (its real place),
   plus `img` (a portrait file in `assets/cards/`), `tag`, `lines` and optional
   `body`. Pins sit on their real map point and move with the map (they roll off
@@ -137,16 +146,16 @@ Add `layout: "map-cards"` to a city entry with `acts` and it uses `day-three.js`
 - The text has no glyph shadow (it is clipped at the word masks). Instead a
   soft pool of shade sits behind the text and fades out on every side.
 - Cards are 2:3 portrait glass cards (same glass, chip and neon look as Day 02).
-  The next card rises from below the screen into its slot as you scroll; its
-  text still flies in from the front to meet you, on the opposite side.
-- Left/right alternation and the distance stacks stay from Day 02. A finished
-  card drifts back into its side lane, turns slightly blurred and lines up in
-  the distance. Empty, blurred ghost cards (no photo, no text) wait in both
-  distance lanes from the start so the start is soft and the sides stay balanced.
-- The map frame in `day-three.js` (`MAP`, `OVER`, `NEAR`) must match the map
-  textures. To make the maps for another city, export a plate-carree satellite
-  region from Esri World Imagery (or any licensed tile source) for the overview
-  and one 0.032° square around each pin, then update `MAP`, `OVER` and `NEAR`.
+- A finished card drifts back into its side lane, turns slightly blurred and
+  lines up in the distance. Empty, blurred ghost cards (no photo, no text) wait
+  in both distance lanes from the start so the start is soft and the sides stay
+  balanced.
+- The `map` frame in `journey-data.js` must match the map textures: the
+  overview is a square in degrees (2 × `half`), centred on `lat`/`lon`, and each
+  stop map is a 0.032° square around its pin. To make maps for another city,
+  export those regions from Esri World Imagery (or any licensed tile source)
+  with files named `<tex>_overview_6k.jpg` (6144 px), `<tex>_overview_sm.jpg`
+  (4096 px) and `<tex>_pinNN.jpg` (2048 px), then set `map` on the entry.
 
 ## Files
 
@@ -155,18 +164,18 @@ Add `layout: "map-cards"` to a city entry with `acts` and it uses `day-three.js`
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `day-three.js` — Day 03 Cairo engine: zoomable Cairo map globe, stop-to-stop fly/pan, landmark pins (three.js), portrait cards rising from below, paired text
-- `journey-data.js` — all of your content (Day 01, Day 02 and Day 03 acts and orbit text included)
+- `day-three.js` — Day 03 Cairo / Day 04 Antakya engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards and text riding the sideways roll
+- `journey-data.js` — all of your content (Day 01–04 acts, map frames and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a
-  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`)
-- `assets/cards/` — Day 02 and Day 03 card photos
+  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`) and Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`, `antakya_pin01.jpg`…`antakya_pin10.jpg`)
+- `assets/cards/` — Day 02, Day 03 and Day 04 card photos
 
 ## Photo and texture credits
 
 - `assets/textures/earth_day_8192.jpg` — “Solar System Scope” Earth day map, CC BY 4.0, based on NASA imagery.
 - `assets/textures/earth_atmos_4096.jpg`, `earth_lights_2048.png`, `earth_specular_2048.jpg`, `earth_clouds_2048.png` — NASA Blue Marble set via the three.js examples.
-- `assets/textures/cairo_*.jpg` — Esri World Imagery exports (Cairo region: city overview `cairo_overview_6k.jpg` 6144 px / `cairo_overview_sm.jpg` 4096 px, and 10 house-level stop maps `cairo_pin01.jpg`…`cairo_pin10.jpg` 2048 px), credit: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Used under the Esri World Imagery terms with the on-page credit line.
+- `assets/textures/cairo_*.jpg` and `assets/textures/antakya_*.jpg` — Esri World Imagery exports (Cairo region: `cairo_overview_6k.jpg` 6144 px / `cairo_overview_sm.jpg` 4096 px and 10 house-level stop maps `cairo_pin01.jpg`…`cairo_pin10.jpg` 2048 px; Antakya region: `antakya_overview_6k.jpg` 6144 px / `antakya_overview_sm.jpg` 4096 px and 10 stop maps `antakya_pin01.jpg`…`antakya_pin10.jpg` 2048 px), credit: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Used under the Esri World Imagery terms with the on-page credit line.
 - Day 02 card photos (Wikimedia Commons):
   - 01 St Davids village and Cathedral — Manfred Heyde, CC BY-SA 3.0
   - 02 St Davids Coastline — Thomas Roberts (geograph.org.uk), CC BY-SA 2.0
@@ -188,6 +197,17 @@ Add `layout: "map-cards"` to a city entry with `acts` and it uses `day-three.js`
   - 08 Cairo Tower and Qasr El Nil Bridge at sunset — Frank Schulenburg, CC BY-SA 2.0
   - 09 Al-Azhar Park at sunset — Waynemowery, CC BY-SA 4.0
   - 10 Nile felucca at sunset — Mustang Joe, CC0
+- Day 04 card photos (Wikimedia Commons unless noted):
+  - 01 Antakya and the Asi River — Mehmetalirende, CC BY-SA 3.0 (Antakya - panoramio (1).jpg)
+  - 02 Lit Christmas tree in Antakya — illustration generated for this project
+  - 03 Cave Church of St. Peter, altar area — Dosseman, CC BY-SA 4.0
+  - 04 Cave Church of St. Peter, facade — Carole Raddato, CC BY-SA 2.0
+  - 05 Uzun Çarşı street at dusk — Dosseman, CC BY-SA 4.0
+  - 06 Lantern-lit street, old Antakya — Liselottediehl, CC BY-SA 4.0
+  - 07 Old bridge over the Asi River — TutiTheAntiochian, CC BY-SA 4.0
+  - 08 Dusk view over Antakya — Елена Карвовская, CC BY 2.0
+  - 09 Antakya at night, Köprübaşı — Hikmet SiR, CC BY-SA 3.0
+  - 10 Dark street in Antakya — Panegyrics of Granovetter, CC BY-SA 2.0
 
 ## Notes
 
