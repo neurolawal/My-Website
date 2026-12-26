@@ -896,6 +896,129 @@
   initDynamicFavicon();
   initBackgroundAudio();
 
+  // Home-page colour door: tap 2, 2 to open a question, then go to the birthday page.
+  function initColourDoor() {
+    if (page !== "home") {
+      return;
+    }
+
+    const overlay = document.createElement("div");
+    overlay.className = "colour-door";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.innerHTML = [
+      '<div class="colour-door-card" role="dialog" aria-modal="true" aria-labelledby="colour-door-title">',
+      '  <p class="colour-door-kicker">A little door</p>',
+      '  <h2 class="colour-door-title" id="colour-door-title">What is your favourite colour?</h2>',
+      '  <form class="colour-door-form" novalidate>',
+      '    <input class="colour-door-input" name="colour" type="text" placeholder="Type it here" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="Your favourite colour">',
+      '    <button class="colour-door-submit" type="submit">Continue</button>',
+      "  </form>",
+      '  <p class="colour-door-hint" role="status">Write a colour to open the door.</p>',
+      "</div>",
+    ].join("");
+    document.body.appendChild(overlay);
+
+    const form = overlay.querySelector(".colour-door-form");
+    const input = overlay.querySelector(".colour-door-input");
+    let lastTwoAt = 0;
+    let leaving = false;
+
+    function openDoor() {
+      if (overlay.classList.contains("is-open")) {
+        return;
+      }
+      form.classList.remove("is-warn");
+      input.value = "";
+      overlay.classList.add("is-open");
+      overlay.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => input.focus(), 80);
+    }
+
+    function closeDoor() {
+      if (leaving) return;
+      overlay.classList.remove("is-open");
+      overlay.setAttribute("aria-hidden", "true");
+      if (document.activeElement === input) input.blur();
+    }
+
+    // Turn the typed word into a CSS colour. "Olive green" falls back to "green".
+    function resolveColour(raw) {
+      const probe = document.createElement("span");
+      const tries = [raw].concat(raw.toLowerCase().split(/\s+/));
+      for (let i = 0; i < tries.length; i++) {
+        probe.style.color = "";
+        probe.style.color = tries[i];
+        if (probe.style.color) {
+          return probe.style.color;
+        }
+      }
+      return "";
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (overlay.classList.contains("is-open")) {
+        if (event.key === "Escape") {
+          closeDoor();
+        }
+        return;
+      }
+      const target = event.target;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ""))) {
+        return;
+      }
+      if (event.key === "2") {
+        const now = Date.now();
+        if (now - lastTwoAt <= 1200) {
+          lastTwoAt = 0;
+          openDoor();
+        } else {
+          lastTwoAt = now;
+        }
+      } else {
+        lastTwoAt = 0;
+      }
+    });
+
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay) {
+        closeDoor();
+      }
+    });
+
+    input.addEventListener("input", () => {
+      form.classList.remove("is-warn");
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (leaving) {
+        return;
+      }
+      const raw = input.value.trim();
+      if (!raw) {
+        form.classList.add("is-warn");
+        input.focus();
+        return;
+      }
+      const cssColour = resolveColour(raw) || "#f0c27f";
+      try {
+        localStorage.setItem("birthdayFavouriteColour", raw);
+      } catch (err) {}
+      overlay.style.setProperty("--wash", cssColour);
+      leaving = true;
+      input.blur();
+      overlay.classList.add("is-going");
+      window.setTimeout(() => {
+        window.location.href = "/birthday/";
+      }, 750);
+    });
+  }
+
+  initColourDoor();
+
   switch (page) {
     case "home":
       renderHome();
