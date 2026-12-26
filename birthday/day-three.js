@@ -7,11 +7,15 @@
      glides across, and settles into the next stop. Near stops slide across.
    - Landmark pins sit on their real map point and move with the map. The
      active pin sits at the same spot on the dome for every stop.
-   - Each slide docks at f = k + 1. The card and its text ride in together from
-     the side the globe roll starts from (near the globe's edge, out of view),
-     carried by the roll, and settle at the front. A finished card drifts back
-     into the distance and softens. The start (f = 0) is blank: no text, only
-     the globe and the empty ghost cards.
+   - Each slide docks at f = k + 1. The card rides in from the side the globe
+     roll starts from (near the globe's edge, out of view), carried by the roll,
+     and settles at the front. A finished card drifts back into the distance
+     and softens.
+   - The text is a fixed object in the sky, like a star. It never moves with
+     the roll. As the globe turns, a curved horizon (the same curve as the
+     globe's edge) sinks across the text slot, so the words come into view from
+     behind the horizon and rise like a sunrise. The start (f = 0) is blank: no
+     text, only the globe and the empty ghost cards.
    Home page, Day 01 and Day 02 are not touched by this file. */
 window.DAY_THREE = (function () {
   'use strict';
@@ -737,6 +741,7 @@ window.DAY_THREE = (function () {
         cardEls[c].el.style.height = met.ch.toFixed(1) + 'px';
       }
       for (c = 0; c < actEls.length; c++) actEls[c].el.style.width = met.tw.toFixed(1) + 'px';
+      for (c = 0; c < actEls.length; c++) actEls[c].h = actEls[c].el.offsetHeight || 150;
       for (var gi = 0; gi < ghostEls.length; gi++) {
         var g = ghostEls[gi], gd = g.def;
         g.el.style.width = met.cw.toFixed(1) + 'px';
@@ -836,7 +841,10 @@ window.DAY_THREE = (function () {
       C.el.style.filter = blur > 0.05 ? 'blur(' + blur.toFixed(2) + 'px)' : 'none';
     }
 
-    // ---- text: rides the same roll as the card and docks with it ----
+    // ---- text: a fixed object in the sky, like a star. It never rides the roll:
+    // its place on screen stays still. The globe turns, and a curved horizon (the
+    // same curve as the globe's edge) sinks across the text slot, so the words
+    // come into view from behind the horizon and rise like a sunrise.
     for (k = 0; k < actEls.length; k++) {
       var Ae = actEls[k];
       var el = Ae.el;
@@ -845,39 +853,50 @@ window.DAY_THREE = (function () {
         if (Ae.vis !== false) { Ae.vis = false; el.style.visibility = 'hidden'; el.setAttribute('aria-hidden', 'true'); }
         continue;
       }
-      var pa = ss(0.08, 0.92, Math.min(1, ua));
       var ta = Math.max(0, ua - 1);
-      var alphaA = ss(0.10, 0.46, pa) * (1 - ss(0.08, 0.50, ta)) * vis;
-      if (alphaA <= 0.002) {
+      var alphaA = (1 - ss(0.04, 0.34, ta)) * vis;
+      // the roll clock of the map glide: s = 0..1 while the globe turns to this stop
+      var sT = clamp((Math.min(1, ua) - 0.22) / 0.66, 0, 1);
+      var rise = ss(0, 1, sT);              // 0 hidden behind the horizon, 1 fully up
+      if (alphaA <= 0.002 || ta >= 0.34) {
         if (Ae.vis !== false) { Ae.vis = false; el.style.visibility = 'hidden'; el.setAttribute('aria-hidden', 'true'); }
         continue;
       }
-      if (Ae.vis !== true) { Ae.vis = true; el.style.visibility = 'visible'; el.setAttribute('aria-hidden', 'false'); }
-      var esT = entrySides[k] || Ae.side;
+      if (Ae.vis !== true) {
+        Ae.vis = true;
+        if (!Ae.h) Ae.h = el.offsetHeight || 150;
+        el.style.visibility = 'visible';
+        el.setAttribute('aria-hidden', 'false');
+      }
       var slotX = met.textX(Ae.side);          // Ae.side is the CARD side; text sits opposite
-      var startXT = cx + esT * (W / 2 + met.tw * 0.5 + 64);
-      var tx = startXT + (slotX - startXT) * pa;
-      var ty = met.textY;
-      el.style.left = tx.toFixed(1) + 'px';
-      el.style.top = ty.toFixed(1) + 'px';
+      el.style.left = slotX.toFixed(1) + 'px';
+      el.style.top = met.textY.toFixed(1) + 'px';
       el.style.opacity = alphaA.toFixed(3);
       el.style.transform = 'translate(-50%,-50%)';
-      el.style.zIndex = String(Math.round(2000 + 1000 * (1 - pa)));
-      var tb = (1 - pa) * 1.8;
-      el.style.filter = tb > 0.05 ? 'blur(' + tb.toFixed(2) + 'px)' : 'none';
-
-      // words slide in from the entry side, one by one, with the roll
-      var wp = ss(0.16, 0.86, pa);
-      var n = Ae.n || 1;
-      for (var j = 0; j < Ae.words.length; j++) {
-        var w0 = (j / n) * 0.5;
-        var rin = ss(w0, w0 + 0.45, wp);
-        var w = Ae.words[j];
-        var cur = 'translate3d(' + (esT * (1 - rin) * 112).toFixed(2) + '%,0,0)';
-        if (cur !== w._t) { w.style.transform = cur; w._t = cur; }
+      el.style.zIndex = '2000';
+      el.style.filter = 'none';
+      // horizon mask: clear below the arc (behind the globe), black above it (in view)
+      if (rise >= 0.999) {
+        if (Ae.maskOn) {
+          Ae.maskOn = false; Ae._m = '';
+          el.style.webkitMaskImage = 'none'; el.style.maskImage = 'none';
+        }
+      } else {
+        var hh = Ae.h || 150;
+        var Rc = Math.max(160, R);           // same curve as the globe's edge
+        var pad = 18 + (met.tw * 0.5) * (met.tw * 0.5) / (2 * Rc);
+        var topT = met.textY - hh / 2, botT = met.textY + hh / 2;
+        var hz = (topT - pad) + ((botT + pad) - (topT - pad)) * rise;  // horizon apex y on screen
+        var gx = cx - (slotX - met.tw / 2);
+        var gy = (hz + Rc) - topT;           // circle centre below the arc
+        var m = 'radial-gradient(circle ' + Rc.toFixed(1) + 'px at ' + gx.toFixed(1) + 'px ' + gy.toFixed(1) + 'px,' +
+          ' rgba(0,0,0,0) ' + Rc.toFixed(1) + 'px, #000 ' + (Rc + 8).toFixed(1) + 'px)';
+        if (m !== Ae._m) {
+          Ae._m = m; Ae.maskOn = true;
+          el.style.webkitMaskImage = m;
+          el.style.maskImage = m;
+        }
       }
-      if (Ae.kicker) Ae.kicker.style.opacity = ss(0.55, 0.95, pa).toFixed(3);
-      if (Ae.body) Ae.body.style.opacity = ss(0.58, 1.0, pa).toFixed(3);
     }
 
     // ---- step + cue ----

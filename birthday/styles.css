@@ -1219,7 +1219,7 @@ body.day-map .day-backdrop {
 .d3-pin.is-active .d3-pin-label { opacity: 1; }
 .d3-act .d2-title { font-size: clamp(30px, min(3.7vw, 6.1vh), 56px); }
 .d3-act .d2-body { max-width: 40ch; }
-/* Day 03 text: no glyph shadow (it gets clipped at the word masks and shows hard
+/* Day 03 text: no glyph shadow (the horizon mask can cut it and show hard
    edges). Instead a soft pool of shade sits behind the text and fades out on
    every side. */
 .d3-act .d2-kicker,

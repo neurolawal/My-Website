@@ -132,10 +132,15 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   themselves: no extra scroll is needed.
 - The start (f = 0) is blank: no slide text, no active pin, no step label. Only
   the map globe and the empty, blurred ghost cards show.
-- The card and its text ride the same sideways roll as the globe. They enter
-  from the screen edge near the globe (still out of view), from the side the
-  roll starts from (the hop direction; mostly north/south hops use the card's
-  lane), and they dock together at the front. Left/right alternation stays.
+- The card rides the sideways roll as the globe turns. It enters from the
+  screen edge near the globe (still out of view), from the side the roll starts
+  from (the hop direction; mostly north/south hops use the card's lane), and it
+  docks at the front. Left/right alternation stays.
+- The text does not move with the card. It is a fixed object in the sky, like a
+  star: its place on screen never changes. As the globe turns, a curved horizon
+  (the same curve as the globe's edge) sinks across the text slot, so the words
+  come into view from behind the horizon and rise like a sunrise. After docking,
+  the text fades out in place.
 - Each act needs `pin` (the landmark name) and `at: [lat, lon]` (its real place),
   plus `img` (a portrait file in `assets/cards/`), `tag`, `lines` and optional
   `body`. Pins sit on their real map point and move with the map (they roll off
@@ -143,8 +148,8 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   gets a glowing dot, a pulse ring and a label; the other landmarks stay as
   small dots. The small gold header line (`tag`) is shown on the first slide
   only.
-- The text has no glyph shadow (it is clipped at the word masks). Instead a
-  soft pool of shade sits behind the text and fades out on every side.
+- The text has a soft pool of shade behind it that fades out on every side.
+  It is revealed by the curved horizon mask (a CSS mask-image), not by motion.
 - Cards are 2:3 portrait glass cards (same glass, chip and neon look as Day 02).
 - A finished card drifts back into its side lane, turns slightly blurred and
   lines up in the distance. Empty, blurred ghost cards (no photo, no text) wait
@@ -164,7 +169,7 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `day-three.js` — Day 03 Cairo / Day 04 Antakya engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards and text riding the sideways roll
+- `day-three.js` — Day 03 Cairo / Day 04 Antakya engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text revealed by a sunrise horizon mask
 - `journey-data.js` — all of your content (Day 01–04 acts, map frames and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a

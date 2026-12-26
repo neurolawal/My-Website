@@ -302,9 +302,10 @@ window.JOURNEY = {
       // Map frame for the day globe (must match the map textures in assets/textures/).
       map: { lat: 36.20235, lon: 36.1677, half: 0.05, tex: "antakya" },
 
-      // One scroll per slide. The globe rolls sideways (or flies out to the city
-      // overview for hops over ~1 km); the card and its text ride in from the
-      // side the roll starts from and dock together at the front.
+      // One scroll per slide. The globe rolls (or flies out to the city
+      // overview for hops over ~1 km); the card rides in from the side the roll
+      // starts from, and the text (fixed on screen) rises into view behind a
+      // curved horizon like a sunrise.
       // pin + at = landmark marker on the globe (lat, lon).
       orbit: "Antioch ✦ Antakya ✦ ",
       acts: [
