@@ -3,5 +3,7 @@ Allow: /
 Disallow: /my-dearly-beloved
 Disallow: /my-dearly-beloved.html
 Disallow: /dearly-beloved
+Disallow: /birthday
+Disallow: /birthday/
 
 Sitemap: https://www.samlawal.com/sitemap.xml

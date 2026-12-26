@@ -896,14 +896,17 @@
   initDynamicFavicon();
   initBackgroundAudio();
 
-  // Home-page "22" door: tap 2, 2 to open a question about Sam's favorite color.
-  // The door is not in the HTML. It is built only when someone taps 2, 2.
+  // Home-page "22" door: tap 2, 2 or draw "22" with a finger to open a question
+  // about Sam's favorite color. The door is not in the HTML. It is built only
+  // when someone taps 2, 2 or draws "22".
   function initColourDoor() {
     if (page !== "home") {
       return;
     }
 
     const ANSWER = "green";
+    const ONE_TWO = 0.2;   // match score a single drawn "2" must beat
+    const TWO_TWOS = 0.2;  // match score each half of a drawn "22" must beat
     let overlay = null;
     let form = null;
     let input = null;
@@ -1019,11 +1022,26 @@
       }, 750);
     }
 
+    function isOpen() {
+      return !!overlay && overlay.classList.contains("is-open");
+    }
+
+    // Remember a "2" just drawn. Two "2"s in a row open the door.
+    function countTwo() {
+      const now = Date.now();
+      if (now - lastTwoAt <= 2000) {
+        lastTwoAt = 0;
+        openDoor();
+      } else {
+        lastTwoAt = now;
+      }
+    }
+
     document.addEventListener("keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
-      if (overlay && overlay.classList.contains("is-open")) {
+      if (isOpen()) {
         if (event.key === "Escape") {
           closeDoor();
         }
@@ -1037,14 +1055,155 @@
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ""))) {
         return;
       }
-      const now = Date.now();
-      if (now - lastTwoAt <= 1200) {
+      countTwo();
+    });
+
+    // ── Touch: draw "22" with a finger ────────────────────────────────
+    // The "2" is a short shape: top arc, diagonal down-left, base line right.
+    const TWO_TEMPLATES = [
+      [[0.18, 0.30], [0.30, 0.10], [0.55, 0.02], [0.80, 0.10], [0.88, 0.28], [0.80, 0.48], [0.55, 0.70], [0.25, 0.90], [0.12, 0.95], [0.50, 0.93], [0.92, 0.92]],
+      [[0.10, 0.15], [0.35, 0.03], [0.72, 0.03], [0.90, 0.20], [0.78, 0.45], [0.45, 0.72], [0.12, 0.95], [0.55, 0.95], [0.95, 0.94]],
+      [[0.45, 0.03], [0.70, 0.08], [0.86, 0.25], [0.74, 0.48], [0.45, 0.72], [0.15, 0.94], [0.55, 0.95], [0.90, 0.95]],
+      [[0.20, 0.22], [0.42, 0.04], [0.70, 0.06], [0.84, 0.24], [0.72, 0.46], [0.18, 0.92], [0.55, 0.90], [0.95, 0.88]],
+    ];
+
+    // Split a stroke into n points with equal spacing along its length.
+    function resample(points, n) {
+      const cum = [0];
+      for (let i = 1; i < points.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+      }
+      const total = cum[cum.length - 1];
+      const out = [];
+      if (!total) return out;
+      let j = 0;
+      for (let i = 0; i < n; i++) {
+        const target = (total * i) / (n - 1);
+        while (j < cum.length - 2 && cum[j + 1] < target) j++;
+        const seg = cum[j + 1] - cum[j] || 1;
+        const t = (target - cum[j]) / seg;
+        out.push([
+          points[j][0] + (points[j + 1][0] - points[j][0]) * t,
+          points[j][1] + (points[j + 1][1] - points[j][1]) * t,
+        ]);
+      }
+      return out;
+    }
+
+    const TWO_SHAPES = TWO_TEMPLATES.map((tpl) => resample(tpl, 16));
+
+    // Fit the stroke to its own box. Returns null when it is too small or too flat to be a "2".
+    function fitStroke(points) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i < points.length; i++) {
+        const x = points[i][0], y = points[i][1];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      const w = maxX - minX, h = maxY - minY;
+      if (w < 32 || h < 32) return null;
+      const ratio = w / h;
+      if (ratio < 0.35 || ratio > 1.8) return null;
+      return points.map((p) => [(p[0] - minX) / w, (p[1] - minY) / h]);
+    }
+
+    // Average distance to the closest "2" shape. Small means "looks like a 2".
+    function scoreTwo(points) {
+      const fitted = fitStroke(points);
+      if (!fitted) return Infinity;
+      const s = resample(fitted, 16);
+      if (s.length < 16) return Infinity;
+      let best = Infinity;
+      for (let t = 0; t < TWO_SHAPES.length; t++) {
+        const tpl = TWO_SHAPES[t];
+        let sum = 0;
+        for (let i = 0; i < 16; i++) {
+          sum += Math.hypot(s[i][0] - tpl[i][0], s[i][1] - tpl[i][1]);
+        }
+        const mean = sum / 16;
+        if (mean < best) best = mean;
+      }
+      return best;
+    }
+
+    // A stroke may be one "2" or a "22" drawn without lifting the finger.
+    function readStroke(points) {
+      const one = scoreTwo(points);
+      if (one < ONE_TWO) {
+        return 1;
+      }
+      if (points.length < 20) {
+        return 0;
+      }
+      const base = resample(points, 48);
+      if (base.length < 48) {
+        return 0;
+      }
+      for (let cut = 12; cut <= 36; cut++) {
+        for (let left = 0; left <= 6; left += 2) {
+          const a = scoreTwo(base.slice(0, cut - left));
+          if (a >= TWO_TWOS) continue;
+          for (let right = 0; right <= 6; right += 2) {
+            const b = scoreTwo(base.slice(cut + right));
+            if (b < TWO_TWOS) {
+              return 2;
+            }
+          }
+        }
+      }
+      return 0;
+    }
+
+    let touchId = null;
+    let stroke = [];
+
+    document.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch" || isOpen() || leaving || touchId !== null) {
+        return;
+      }
+      touchId = event.pointerId;
+      stroke = [[event.clientX, event.clientY]];
+    }, { passive: true });
+
+    document.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== touchId) {
+        return;
+      }
+      const last = stroke[stroke.length - 1];
+      if (Math.abs(event.clientX - last[0]) + Math.abs(event.clientY - last[1]) >= 3) {
+        stroke.push([event.clientX, event.clientY]);
+      }
+    }, { passive: true });
+
+    document.addEventListener("pointercancel", (event) => {
+      if (event.pointerId === touchId) {
+        touchId = null;
+        stroke = [];
+      }
+    }, { passive: true });
+
+    document.addEventListener("pointerup", (event) => {
+      if (event.pointerId !== touchId) {
+        return;
+      }
+      touchId = null;
+      const points = stroke;
+      stroke = [];
+      if (isOpen() || leaving) {
+        return;
+      }
+      const found = readStroke(points);
+      if (found === 2) {
         lastTwoAt = 0;
         openDoor();
+      } else if (found === 1) {
+        countTwo();
       } else {
-        lastTwoAt = now;
+        lastTwoAt = 0;
       }
-    });
+    }, { passive: true });
   }
 
   initColourDoor();
