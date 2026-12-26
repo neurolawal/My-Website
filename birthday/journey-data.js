@@ -392,18 +392,108 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Day 05 — SOFT (a slight glimpse) ----------
+    // ---------- Day 05 — OPEN (portrait card path on the real Incheon map globe;
+    // text comes nearer like the moon: tiny at first, big at the dock, then behind) ----------
     {
-      status: "soft",
+      status: "open",
+      layout: "map-cards",
       day: 5,
-      city: "Kyoto",
-      country: "Japan",
-      lat: 35.0116,
-      lon: 135.7681,
+      city: "Incheon",
+      country: "South Korea",
+      lat: 37.469,
+      lon: 126.504,
       date: "",
-      phrase: "ありがとう",
-      meaning: "thank you, in Japanese",
-      note: "Kyoto moves slowly: stone gardens, paper lanterns, plum blossoms in the quiet. Thank you for every ordinary day you turn into something gentle."
+      phrase: "환영합니다",
+      meaning: "welcome, in Korean",
+      note: "Incheon is the door to Korea. The airport sits on Yeongjong Island, joined to the city by long bridges over the sea. It is a place of leaving and arriving — where distance becomes a crossing.",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: 37.469, lon: 126.504, half: 0.16, tex: "incheon" },
+      // Day 05 text: a fixed object, like the moon. The globe turns toward it,
+      // so it grows from tiny and far to full size, then passes like a sunrise.
+      textReveal: "approach",
+      orbit: "Incheon ✦ 인천 ✦ ",
+      acts: [
+        {
+          tag: "Stop five",
+          img: "day05-01.jpg",
+          pin: "Incheon Bridge",
+          at: [37.4137, 126.5665],
+          lines: ["Stop five:", "Incheon,", "South Korea."],
+          body: ""
+        },
+        {
+          tag: "26 December",
+          img: "day05-02.jpg",
+          pin: "Tri-bowl, Songdo",
+          at: [37.3941, 126.6350],
+          lines: ["Today is", "December 26th,", "18 days to go."],
+          body: ""
+        },
+        {
+          tag: "The airport",
+          img: "day05-03.jpg",
+          pin: "Airport Terminal 2",
+          at: [37.4784, 126.4250],
+          lines: ["I picked Incheon", "for one obvious", "reason:"],
+          body: "the airport."
+        },
+        {
+          tag: "Aviation hub",
+          img: "day05-04.jpg",
+          pin: "Airport Control Tower",
+          at: [37.4610, 126.4404],
+          lines: ["It is one of the largest", "and most impressive", "aviation hubs", "in the world,"],
+          body: "and watching those massive machines actually get off the ground never gets old to me."
+        },
+        {
+          tag: "Distance",
+          img: "day05-05.jpg",
+          pin: "Yeongjong Bridge",
+          at: [37.5451, 126.5820],
+          lines: ["Still, that is not", "the main reason", "my head is here today."],
+          body: "It is really about the distance between us."
+        },
+        {
+          tag: "Leaving and arriving",
+          img: "day05-06.jpg",
+          pin: "Passenger Terminal",
+          at: [37.4490, 126.4514],
+          lines: ["Airports are built", "around two things:", "leaving and arriving."],
+          body: "They are proof that distance is just a gap waiting to be crossed."
+        },
+        {
+          tag: "By your side",
+          img: "day05-07.jpg",
+          pin: "Wolmi Observatory",
+          at: [37.4696, 126.6053],
+          lines: ["Honestly, I always", "want to be by your side,"],
+          body: "actually there with you in person."
+        },
+        {
+          tag: "Booking a flight",
+          img: "day05-08.jpg",
+          pin: "G-Tower Observatory",
+          at: [37.3964, 126.6342],
+          lines: ["So the moment", "I get the chance,"],
+          body: "you already know what I will be doing: booking a flight straight to you."
+        },
+        {
+          tag: "Every mile worth it",
+          img: "day05-09.jpg",
+          pin: "Freedom Park",
+          at: [37.4756, 126.6220],
+          lines: ["Until then, I am happy", "working with what", "we have right now,"],
+          body: "because just knowing you are in this world makes every mile worth it."
+        },
+        {
+          tag: "Born",
+          img: "day05-10.jpg",
+          pin: "Eurwangni Beach",
+          at: [37.4464, 126.3728],
+          lines: ["I'm really glad", "you were born."],
+          body: ""
+        }
+      ]
     },
     // ---------- Days 06–22 — LOCKED (hidden) ----------
     // The lat/lon below only move the globe. Swap in the real city when you pick it.

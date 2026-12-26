@@ -48,8 +48,8 @@ a `status`:
 - `locked`: blurred out, no globe marker, clicking shows "still a secret".
   Its `lat`/`lon` still turn the globe to a spot on Earth.
 
-Current state: Day 01 Dubai, Day 02 St Davids, Day 03 Cairo and Day 04 Antakya
-are `open`. Day 05 (Kyoto) is `soft`. Days 06–22 are `locked` (change their
+Current state: Day 01 Dubai, Day 02 St Davids, Day 03 Cairo, Day 04 Antakya
+and Day 05 Incheon are `open`. Days 06–22 are `locked` (change their
 coordinates and add content when you pick the city).
 
 - `lat`: + North, - South. `lon`: + East, - West.
@@ -110,7 +110,7 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
   in `assets/cards/`) plus `tag`, `lines` and optional `body`, same as Day 01.
 - Day 01 is unchanged and still uses `day-one.js`.
 
-### Built day (Day 03 — Cairo, Day 04 — Antakya: portrait cards on a city-map globe)
+### Built day (Day 03 — Cairo, Day 04 — Antakya, Day 05 — Incheon: portrait cards on a city-map globe)
 
 Add `layout: "map-cards"` plus a `map: { lat, lon, half, tex }` frame to a city
 entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
@@ -136,11 +136,15 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   screen edge near the globe (still out of view), from the side the roll starts
   from (the hop direction; mostly north/south hops use the card's lane), and it
   docks at the front. Left/right alternation stays.
-- The text does not move with the card. It is a fixed object in the sky, like a
-  star: its place on screen never changes. As the globe turns, a curved horizon
+- The text does not move with the card. It is a fixed object in the sky: its
+  place on screen never changes. Day 03/04: as the globe turns, a curved horizon
   (the same curve as the globe's edge) sinks across the text slot, so the words
   come into view from behind the horizon and rise like a sunrise. After docking,
   the text fades out in place.
+- Day 05 has `textReveal: "approach"`. The text is like the moon: it stays at
+  its fixed spot in the sky, and the globe turns toward it. It starts tiny and
+  far, grows as we come closer (full size at the dock), then keeps growing as
+  we pass it, and is gone behind us.
 - Each act needs `pin` (the landmark name) and `at: [lat, lon]` (its real place),
   plus `img` (a portrait file in `assets/cards/`), `tag`, `lines` and optional
   `body`. Pins sit on their real map point and move with the map (they roll off
@@ -149,7 +153,9 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   small dots. The small gold header line (`tag`) is shown on the first slide
   only.
 - The text has a soft pool of shade behind it that fades out on every side.
-  It is revealed by the curved horizon mask (a CSS mask-image), not by motion.
+  On Day 03/04 it is revealed by the curved horizon mask (a CSS mask-image), not
+  by motion. On Day 05 it is revealed by growing from far away (a scale change),
+  not by a mask.
 - Cards are 2:3 portrait glass cards (same glass, chip and neon look as Day 02).
 - A finished card drifts back into its side lane, turns slightly blurred and
   lines up in the distance. Empty, blurred ghost cards (no photo, no text) wait
@@ -169,12 +175,12 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `day-three.js` — Day 03 Cairo / Day 04 Antakya engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text revealed by a sunrise horizon mask
-- `journey-data.js` — all of your content (Day 01–04 acts, map frames and orbit text included)
+- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05)
+- `journey-data.js` — all of your content (Day 01–05 acts, map frames and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a
-  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`) and Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`, `antakya_pin01.jpg`…`antakya_pin10.jpg`)
-- `assets/cards/` — Day 02, Day 03 and Day 04 card photos
+  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`), Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`, `antakya_pin01.jpg`…`antakya_pin10.jpg`) and Day 05 Incheon map textures (`incheon_overview_6k.jpg`, `incheon_overview_sm.jpg`, `incheon_pin01.jpg`…`incheon_pin10.jpg`)
+- `assets/cards/` — Day 02, Day 03, Day 04 and Day 05 card photos
 
 ## Photo and texture credits
 
@@ -213,6 +219,18 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   - 08 Dusk view over Antakya — Елена Карвовская, CC BY 2.0
   - 09 Antakya at night, Köprübaşı — Hikmet SiR, CC BY-SA 3.0
   - 10 Dark street in Antakya — Panegyrics of Granovetter, CC BY-SA 2.0
+- Day 05 card photos:
+  - 01 Incheon Bridge — Jinho Jung on Flickr, CC BY-SA 2.0
+  - 02 Tri-Bowl, Songdo IBD — Ken Eckert (English Wikipedia file), CC BY-SA 4.0
+  - 03 Incheon International Airport Terminal 2 — Choikwangmo25, CC0 1.0
+  - 04 Incheon International Airport Control Tower and Terminal 2 — Christophe95, CC BY-SA 4.0
+  - 05 Yeongjong Bridge — Glabb, CC BY-SA 3.0
+  - 06 Incheon International Airport Terminal 1 Departure — Arne Müseler / arne-mueseler.com, CC BY-SA 3.0 DE
+  - 07 Wolmi Observatory — Incheon Jung-gu Office (인천 중구청), KOGL Type 1
+  - 08 City view from G-Tower’s 33rd floor — Manju, CC BY-SA 4.0
+  - 09 Yeon-o-jeong pavilion, Freedom Park — 잉여빵, CC BY-SA 3.0
+  - 10 Eurwangni (Eulwangri) Beach, Yeongjongdo — Ken Eckert, CC BY-SA 4.0
+- Incheon map textures (`assets/textures/incheon_*.jpg`) — Esri World Imagery exports, same terms and credit line as Cairo and Antakya.
 
 ## Notes
 

@@ -11,11 +11,15 @@
      roll starts from (near the globe's edge, out of view), carried by the roll,
      and settles at the front. A finished card drifts back into the distance
      and softens.
-   - The text is a fixed object in the sky, like a star. It never moves with
-     the roll. As the globe turns, a curved horizon (the same curve as the
-     globe's edge) sinks across the text slot, so the words come into view from
-     behind the horizon and rise like a sunrise. The start (f = 0) is blank: no
-     text, only the globe and the empty ghost cards.
+   - The text is a fixed object in the sky. It never moves with the roll.
+     Day 03/04: as the globe turns, a curved horizon (the same curve as the
+     globe's edge) sinks across the text slot, so the words rise like a
+     sunrise. Day 05 (textReveal: "approach"): the text is like the moon. It
+     stays at its fixed spot, and as the globe turns toward it, it comes
+     nearer: tiny and far at first, then bigger and bigger until it is full
+     size at the dock. After the dock it keeps growing as we pass it, then it
+     is gone behind us. The start (f = 0) is blank: no text, only the globe and
+     the empty ghost cards.
    Home page, Day 01 and Day 02 are not touched by this file. */
 window.DAY_THREE = (function () {
   'use strict';
@@ -573,6 +577,7 @@ window.DAY_THREE = (function () {
     var acts = city.acts || [];
     total = acts.length;
     M = makeMap(city.map);
+    M.approach = city.textReveal === 'approach';   // Day 05 moon-style text
     var cardsHTML = '', ghostsHTML = '', actsHTML = '', pinsHTML = '';
     cardEls = []; ghostEls = []; actEls = []; pinEls = []; pinMap = [];
 
@@ -841,9 +846,13 @@ window.DAY_THREE = (function () {
       C.el.style.filter = blur > 0.05 ? 'blur(' + blur.toFixed(2) + 'px)' : 'none';
     }
 
-    // ---- text: a fixed object in the sky, like a star. It never rides the roll:
-    // its place on screen stays still. The globe turns, and a curved horizon (the
-    // same curve as the globe's edge) sinks across the text slot, so the words
+    // ---- text: a fixed object in the sky. It never rides the roll: its place
+    // on screen stays still.
+    // Day 05 (M.approach): like the moon. The text stays at its spot and the
+    // globe turns toward it: it comes from far away (tiny), grows as we get
+    // closer, is full size at the dock, then keeps growing as we pass it and
+    // goes behind us (fades out).
+    // Day 03/04: a curved horizon sinks across the text slot, so the words
     // come into view from behind the horizon and rise like a sunrise.
     for (k = 0; k < actEls.length; k++) {
       var Ae = actEls[k];
@@ -854,6 +863,40 @@ window.DAY_THREE = (function () {
         continue;
       }
       var ta = Math.max(0, ua - 1);
+      if (M.approach) {
+        var sM = clamp((Math.min(1, ua) - 0.22) / 0.66, 0, 1);   // roll clock
+        var pM = ss(0, 1, sM);
+        var scM, alM;
+        if (ta <= 0) {
+          scM = 1 / (1 + 8 * (1 - pM));                        // far (1/9) -> full (1)
+          alM = 0.18 + 0.82 * ss(0, 0.55, sM);
+        } else {
+          var pa = clamp(ta / 0.55, 0, 1);
+          scM = 1 + 1.9 * pa * pa;                             // in your face, then behind
+          alM = 1 - ss(0.10, 0.52, ta);
+        }
+        alM *= vis;
+        if (alM <= 0.003 || ta >= 0.52) {
+          if (Ae.vis !== false) { Ae.vis = false; el.style.visibility = 'hidden'; el.setAttribute('aria-hidden', 'true'); }
+          continue;
+        }
+        if (Ae.vis !== true) {
+          Ae.vis = true;
+          el.style.visibility = 'visible';
+          el.setAttribute('aria-hidden', 'false');
+        }
+        if (Ae.maskOn) {
+          Ae.maskOn = false; Ae._m = '';
+          el.style.webkitMaskImage = 'none'; el.style.maskImage = 'none';
+        }
+        el.style.left = met.textX(Ae.side).toFixed(1) + 'px';
+        el.style.top = met.textY.toFixed(1) + 'px';
+        el.style.opacity = alM.toFixed(3);
+        el.style.transform = 'translate(-50%,-50%) scale(' + scM.toFixed(4) + ')';
+        el.style.zIndex = '2000';
+        el.style.filter = 'none';
+        continue;
+      }
       var alphaA = (1 - ss(0.04, 0.34, ta)) * vis;
       // the roll clock of the map glide: s = 0..1 while the globe turns to this stop
       var sT = clamp((Math.min(1, ua) - 0.22) / 0.66, 0, 1);
