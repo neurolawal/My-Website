@@ -591,6 +591,12 @@ body.day-open #panels,
 body.day-open #rail,
 body.day-open .topbar { opacity: 0; }
 body.day-open .marker-hit { pointer-events: none; }
+/* hidden home panels must not catch clicks meant for the open day (e.g. the intro button) */
+body.day-open #panels,
+body.day-open #panels .panel,
+body.day-open #ribbon,
+body.day-open #rail,
+body.day-open .topbar { pointer-events: none; }
 
 .day-backdrop {
   position: absolute;
