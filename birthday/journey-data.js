@@ -510,6 +510,9 @@ window.JOURNEY = {
       note: "London is where Boxing Day took shape: churches opened alms boxes for the poor, and households handed out Christmas boxes the day after Christmas. The city spans the Thames with bridges, towers and domes, and in December it glows with lights.",
       // Map frame for the day globe (must match the map textures in assets/textures/).
       map: { lat: 51.4983, lon: -0.1202, half: 0.055, tex: "london" },
+      // Opening intro: start on yesterday's map (Day 05, Incheon), zoom out to
+      // the home-globe size, fly across to London, then zoom in to the first stop.
+      intro: { from: 5 },
       orbit: "London ✦ Boxing Day ✦ ",
       acts: [
         {

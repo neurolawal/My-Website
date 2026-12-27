@@ -352,10 +352,15 @@
   function isMapDay() {
     return dayOpen >= 0 && !!(CITIES[dayOpen] && CITIES[dayOpen].layout === 'map-cards') && isBuiltDay(dayOpen);
   }
+  // True while the day's opening intro (yesterday's map, "Enter today?", the
+  // flight) is still on screen, so scroll and keys cannot move the day yet.
+  function introBusy() {
+    return !!(dayEngineThree && dayEngineThree.isIntro && dayEngineThree.isIntro());
+  }
   // Dock the day view on slide k (k = 0 is the blank start). The engine's own
   // smoothing carries the globe turn, the card and the text to slide k at once.
   function dockSlide(k, instant) {
-    if (!isMapDay()) return;
+    if (!isMapDay() || introBusy()) return;
     var acts = CITIES[dayOpen].acts.length;
     k = clamp(k, 0, acts);
     dayDock = k;
@@ -577,6 +582,7 @@
 
   function closeDay(noHistory) {
     if (dayOpen < 0) return;
+    if (dayEngineThree && dayEngineThree.cancelIntro) dayEngineThree.cancelIntro();
     if (!noHistory && history.state && history.state.day != null) {
       history.back(); // popstate closes the view and clears the hash
       return;
@@ -1078,7 +1084,7 @@
       if (e.target === dayView || (e.target.classList && e.target.classList.contains('day-backdrop'))) closeDay();
     });
     dayView.addEventListener('scroll', function () {
-      if (!isBuiltDay(dayOpen)) return;
+      if (!isBuiltDay(dayOpen) || introBusy()) return;
       var acts = CITIES[dayOpen].acts.length;
       if (isMapDay()) {
         if (dayDockProg) {
@@ -1102,6 +1108,7 @@
     dayView.addEventListener('wheel', function (e) {
       if (!isMapDay()) return;
       e.preventDefault();
+      if (introBusy()) return;
       var now = Date.now();
       if (now - dayDockLastWheel > 120) dayDockWheelAcc = 0;
       dayDockLastWheel = now;
@@ -1115,15 +1122,15 @@
       }
     }, { passive: false });
     dayView.addEventListener('touchstart', function (e) {
-      if (!isMapDay()) return;
+      if (!isMapDay() || introBusy()) return;
       dayDockTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
     }, { passive: true });
     dayView.addEventListener('touchmove', function (e) {
-      if (!isMapDay()) return;
+      if (!isMapDay() || introBusy()) return;
       e.preventDefault();
     }, { passive: false });
     dayView.addEventListener('touchend', function (e) {
-      if (!isMapDay() || dayDockTouchY == null) return;
+      if (!isMapDay() || introBusy() || dayDockTouchY == null) return;
       var t = e.changedTouches && e.changedTouches[0];
       var y0 = dayDockTouchY;
       dayDockTouchY = null;
@@ -1136,7 +1143,7 @@
     window.addEventListener('hashchange', syncFromHash);
     window.addEventListener('keydown', function (e) {
       if ((e.key === 'Escape' || e.key === 'Esc') && dayOpen >= 0) { closeDay(); return; }
-      if (!isMapDay() || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!isMapDay() || introBusy() || e.metaKey || e.ctrlKey || e.altKey) return;
       var tagEl = e.target && e.target.tagName ? e.target.tagName : '';
       if (tagEl === 'INPUT' || tagEl === 'TEXTAREA' || tagEl === 'BUTTON') return;
       var key = e.key;
@@ -1188,6 +1195,11 @@
     }
 
     bindEvents();
+
+    // after a map day's opening intro: show its first slide
+    if (dayEngineThree && dayEngineThree.setHandover) {
+      dayEngineThree.setHandover(function () { if (isMapDay()) dockSlide(1); });
+    }
 
     // deep link: #day-01 opens that day straight away
     var hm = /^#day-(\d+)$/.exec(location.hash || '');

@@ -167,6 +167,23 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   export those regions from Esri World Imagery (or any licensed tile source)
   with files named `<tex>_overview_6k.jpg` (6144 px), `<tex>_overview_sm.jpg`
   (4096 px) and `<tex>_pinNN.jpg` (2048 px), then set `map` on the entry.
+- Day 06 has an opening intro: add `intro: { from: <day number> }` (or just
+  `intro: true` to start from the day before, if that was also a map-cards day)
+  to a map-cards entry. When the day opens, the first screen is the previous
+  day's last stop on the previous day's map (Day 06: Incheon). In the
+  background, the page fetches the previous day's maps, today's overview and
+  first stop map, the Earth maps and today's card photos (it starts doing this
+  after the home page has loaded). A thin load bar sits under the caption
+  "Yesterday ✦ Incheon". When loading is almost complete (all maps + most cards
+  are in), a button "Enter today?" fades in. On click: the map pulls out from
+  yesterday's stop to the home-globe size and becomes the Earth; a small
+  aircraft flies along the route from yesterday's city to today's city while
+  the Earth turns; the Earth becomes today's map at home-globe size; then the
+  map zooms in to today's first stop and grows to day size. The normal day view
+  then takes over at slide 1 (the first card and its text arrive). Scroll, keys
+  and swipes are ignored while the intro is on screen. Closing the day (Back) or
+  reducing motion (`?still=1` or the system setting) skips the intro; closing
+  and reopening the day shows the "Enter today?" screen again.
 
 ## Files
 
@@ -175,7 +192,7 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon / Day 06 London engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05)
+- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon / Day 06 London engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05); Day 06 also has the opening intro (yesterday's map → "Enter today?" → home-size Earth → aircraft → today's first stop)
 - `journey-data.js` — all of your content (Day 01–06 acts, map frames and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a

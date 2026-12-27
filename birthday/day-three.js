@@ -20,6 +20,13 @@
      size at the dock. After the dock it keeps growing as we pass it, then it
      is gone behind us. The start (f = 0) is blank: no text, only the globe and
      the empty ghost cards.
+   - Day intro (opt-in: `intro: { from: <day number> }` on the city entry): when
+     today opens, the first screen is yesterday's last stop on yesterday's map
+     (Day 06: Incheon). A load bar fills in the background; when it is almost
+     done a button "Enter today?" fades in. On click the map pulls out to the
+     home-globe size, becomes the Earth, a small aircraft flies across from
+     yesterday's city to today's city, then today's map zooms in to the first
+     stop and the normal day view takes over at slide 1.
    Home page, Day 01 and Day 02 are not touched by this file. */
 window.DAY_THREE = (function () {
   'use strict';
@@ -85,6 +92,7 @@ window.DAY_THREE = (function () {
 
   // three.js state
   var renderer = null, scene3 = null, camera3 = null, globe = null, globeMat = null, starMat3 = null;
+  var earthG = null, earthMat = null, cloudMat = null, earthTexOn = false;
   var texLoader = null, aniso3 = 4, blankTex = null;
   var overTex = null, overState = 0;
   var nearTex = [];               // per stop: { tex, s }  s: 0 none, 1 loading, 2 ready, 3 failed
@@ -168,6 +176,7 @@ window.DAY_THREE = (function () {
     'uniform vec4 uNearB;',
     'uniform vec3 uW;',
     'uniform vec3 sunDir;',
+    'uniform float uAlpha;',
     'varying vec3 vW;',
     'vec4 pick(sampler2D t, vec4 cs, vec2 M, float wt) {',
     '  vec2 uv = (M - cs.xy) / cs.zw + 0.5;',
@@ -198,7 +207,72 @@ window.DAY_THREE = (function () {
     '  float fres = pow(1.0 - max(dot(N, V), 0.0), 2.8);',
     '  col = mix(col, vec3(0.16, 0.34, 0.74), fres * 0.50);',
     '  col += vec3(0.10, 0.22, 0.55) * fres * 0.55;',
-    '  gl_FragColor = vec4(col, 1.0);',
+    '  gl_FragColor = vec4(col, uAlpha);',
+    '}'
+  ].join('\n');
+
+  // Earth for the day intro: same shaders and look as the home globe (app.js).
+  var EARTH_VERT = [
+    'varying vec2 vUv;',
+    'varying vec3 vN;',
+    'varying vec3 vP;',
+    'void main() {',
+    '  vUv = uv;',
+    '  vN = normalize(mat3(modelMatrix) * normal);',
+    '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+    '  vP = wp.xyz;',
+    '  gl_Position = projectionMatrix * viewMatrix * wp;',
+    '}'
+  ].join('\n');
+
+  var EARTH_FRAG = [
+    'uniform sampler2D dayMap;',
+    'uniform sampler2D nightMap;',
+    'uniform sampler2D specMap;',
+    'uniform vec3 sunDir;',
+    'uniform float uAlpha;',
+    'varying vec2 vUv;',
+    'varying vec3 vN;',
+    'varying vec3 vP;',
+    'void main() {',
+    '  vec3 N = normalize(vN);',
+    '  vec3 V = normalize(cameraPosition - vP);',
+    '  vec3 L = normalize(sunDir);',
+    '  float ndl = dot(N, L);',
+    '  float day = smoothstep(-0.08, 0.28, ndl);',
+    '  vec3 dayC = texture2D(dayMap, vUv).rgb;',
+    '  vec3 nightC = texture2D(nightMap, vUv).rgb;',
+    '  vec3 sunTint = mix(vec3(1.0, 0.70, 0.48), vec3(1.0), smoothstep(0.0, 0.55, ndl));',
+    '  vec3 col = dayC * sunTint * (0.035 + 1.05 * day) * (0.80 + 0.24 * clamp(ndl, 0.0, 1.0));',
+    '  vec3 lights = max(nightC - vec3(0.045), 0.0) * 2.4;',
+    '  col += lights * vec3(1.15, 0.95, 0.68) * (1.0 - day);',
+    '  vec3 H = normalize(L + V);',
+    '  float ocean = texture2D(specMap, vUv).r;',
+    '  float glint = pow(max(dot(N, H), 0.0), 46.0) * ocean * day;',
+    '  col += vec3(0.80, 0.90, 1.0) * glint * 0.50;',
+    '  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);',
+    '  col += vec3(0.24, 0.48, 0.95) * fres * (0.20 + 0.80 * day);',
+    '  gl_FragColor = vec4(col, uAlpha);',
+    '}'
+  ].join('\n');
+
+  var CLOUD_FRAG = [
+    'uniform sampler2D cloudMap;',
+    'uniform vec3 sunDir;',
+    'uniform float uAlpha;',
+    'varying vec2 vUv;',
+    'varying vec3 vN;',
+    'varying vec3 vP;',
+    'void main() {',
+    '  vec4 c = texture2D(cloudMap, vUv);',
+    '  vec3 N = normalize(vN);',
+    '  vec3 L = normalize(sunDir);',
+    '  float ndl = dot(N, L);',
+    '  float day = smoothstep(-0.10, 0.32, ndl);',
+    '  vec3 tint = mix(vec3(1.0, 0.66, 0.46), vec3(1.0), smoothstep(0.0, 0.5, ndl));',
+    '  vec3 col = vec3(0.93, 0.96, 1.0) * tint * (0.05 + 0.95 * day);',
+    '  float a = c.a * (0.05 + 0.95 * day) * 0.78;',
+    '  gl_FragColor = vec4(col, a * uAlpha);',
     '}'
   ].join('\n');
 
@@ -263,18 +337,66 @@ window.DAY_THREE = (function () {
     return tex;
   }
 
+  // One shared image loader. The intro preload and the day map textures both
+  // use it, so an image is fetched and decoded only once.
+  var imgCache = {};
+  function loadImg(url, cb) {
+    var e = imgCache[url];
+    if (!e) {
+      e = imgCache[url] = { s: 1, img: null, cbs: [] };
+      var im = new Image();
+      im.onload = function () {
+        e.s = 2; e.img = im;
+        var cbs = e.cbs; e.cbs = [];
+        for (var i = 0; i < cbs.length; i++) { try { cbs[i](im); } catch (err) {} }
+      };
+      im.onerror = function () {
+        e.s = 3;
+        var cbs = e.cbs; e.cbs = [];
+        for (var i = 0; i < cbs.length; i++) { try { cbs[i](null); } catch (err) {} }
+      };
+      im.src = url;
+      if (cb) e.cbs.push(cb);
+      return;
+    }
+    if (e.s === 2) { if (cb) cb(e.img); return; }
+    if (e.s === 3) { if (cb) cb(null); return; }
+    if (cb) e.cbs.push(cb);
+  }
+  function texFromImg(img) {
+    return prepTex(new THREE.Texture(img));
+  }
+
+  var bigOk = -1;
+  function bigTexOK() {
+    if (renderer) return !!(renderer.capabilities.isWebGL2 && renderer.capabilities.maxTextureSize >= 6144);
+    if (bigOk >= 0) return !!bigOk;
+    bigOk = 0;
+    try {
+      var c = document.createElement('canvas');
+      var gl = c.getContext('webgl2');
+      if (gl) {
+        bigOk = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 6144 ? 1 : 0;
+        var lc = gl.getExtension('WEBGL_lose_context');
+        if (lc) lc.loseContext();
+      }
+    } catch (e) {}
+    return !!bigOk;
+  }
+
   var overReq = 0;
   function ensureOver() {
     if (overState !== 0 || !texLoader || !M) return;
     overState = 1;
     var req = ++overReq, tk = M.tex;
-    var big = !!(renderer && renderer.capabilities.isWebGL2 && renderer.capabilities.maxTextureSize >= 6144);
+    var big = bigTexOK();
     var url = BASE + 'assets/textures/' + tk + (big ? '_overview_6k.jpg' : '_overview_sm.jpg') + '?v=29';
-    texLoader.load(url, function (tex) {
+    loadImg(url, function (img) {
       if (req !== overReq || !M || M.tex !== tk) return;
-      overTex = prepTex(tex);
+      if (!img || !renderer) { overState = 3; return; }
+      overTex = texFromImg(img);
       overState = 2;
-    }, undefined, function () { if (req === overReq) overState = 3; });
+    });
   }
 
   function ensureNear(k) {
@@ -284,11 +406,12 @@ window.DAY_THREE = (function () {
     if (n.s !== 0) return;
     var tk = M.tex;
     n.s = 1;
-    texLoader.load(BASE + 'assets/textures/' + tk + '_pin' + pad2(k + 1) + '.jpg?v=29', function (tex) {
+    loadImg(BASE + 'assets/textures/' + tk + '_pin' + pad2(k + 1) + '.jpg?v=29', function (img) {
       if (!M || M.tex !== tk) return;
-      n.tex = prepTex(tex);
+      if (!img || !renderer) { n.s = 3; return; }
+      n.tex = texFromImg(img);
       n.s = 2;
-    }, undefined, function () { n.s = 3; });
+    });
   }
 
   function initThree() {
@@ -323,14 +446,44 @@ window.DAY_THREE = (function () {
         uNearA: { value: new THREE.Vector4(0, 0, M ? M.nearSX : 0, M ? M.nearSY : 0) },
         uNearB: { value: new THREE.Vector4(0, 0, M ? M.nearSX : 0, M ? M.nearSY : 0) },
         uW: { value: new THREE.Vector3(0, 0, 0) },
-        sunDir: { value: sunDir }
+        sunDir: { value: sunDir },
+        uAlpha: { value: 1 }
       },
       vertexShader: MAP_VERT,
-      fragmentShader: MAP_FRAG
+      fragmentShader: MAP_FRAG,
+      transparent: true
     });
     globe = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), globeMat);
-    globe.renderOrder = 0;
+    globe.renderOrder = 3;
     scene3.add(globe);
+
+    // Earth sphere for the intro (hidden until then; same look as the home globe)
+    var earthSun = new THREE.Vector3(-0.46, 0.40, 0.78).normalize();
+    earthMat = new THREE.ShaderMaterial({
+      uniforms: { dayMap: { value: blankTex }, nightMap: { value: blankTex }, specMap: { value: blankTex }, sunDir: { value: earthSun }, uAlpha: { value: 1 } },
+      vertexShader: EARTH_VERT,
+      fragmentShader: EARTH_FRAG,
+      transparent: true
+    });
+    cloudMat = new THREE.ShaderMaterial({
+      uniforms: { cloudMap: { value: blankTex }, sunDir: { value: earthSun }, uAlpha: { value: 1 } },
+      vertexShader: EARTH_VERT,
+      fragmentShader: CLOUD_FRAG,
+      transparent: true,
+      depthWrite: false
+    });
+    earthG = new THREE.Group();
+    var earthInner = new THREE.Group();
+    earthInner.rotation.y = -Math.PI / 2;
+    earthG.add(earthInner);
+    var earthMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), earthMat);
+    earthMesh.renderOrder = 1;
+    earthInner.add(earthMesh);
+    var cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(1.006, 96, 72), cloudMat);
+    cloudMesh.renderOrder = 2;
+    earthInner.add(cloudMesh);
+    earthG.visible = false;
+    scene3.add(earthG);
 
     function addGlow(radius, uBase, uPower, uStrength, order) {
       var mat = new THREE.ShaderMaterial({
@@ -346,8 +499,8 @@ window.DAY_THREE = (function () {
       mesh.renderOrder = order;
       scene3.add(mesh);
     }
-    addGlow(1.045, 0.66, 2.4, 1.05, 2);
-    addGlow(1.15, 0.55, 4.0, 0.55, 3);
+    addGlow(1.045, 0.66, 2.4, 1.05, 4);
+    addGlow(1.15, 0.55, 4.0, 0.55, 5);
 
     // stars in the sky behind the globe (the CSS sky shows through the transparent canvas)
     var starCount = window.innerWidth < 640 ? 600 : 1000;
@@ -462,6 +615,10 @@ window.DAY_THREE = (function () {
   function drawGlobe(f, time, reduced, W, H, R, cx, cy, actIdx) {
     if (!renderer || !M) return;
     layoutThree(W, H, R, cx, cy);
+    globe.visible = true;
+    globe.scale.setScalar(1);
+    if (earthG) earthG.visible = false;
+    globeMat.uniforms.uAlpha.value = 1;
 
     // at the beats the view is ~1.5 km wide on a laptop screen; wider screens zoom out a
     // little so the same map pixels stay sharp, always inside one near image
@@ -565,6 +722,447 @@ window.DAY_THREE = (function () {
   }
 
   // ============================================================
+  //  DAY INTRO: yesterday -> home-size Earth -> aircraft -> today's first stop
+  // ============================================================
+  var prefersReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+    /[?&]still=1/.test(window.location.search);
+  var handoverFn = null;
+  var intro = null;
+  var INTRO_T = { hold: 0.5, pull: 1.75, fly: 2.8, cf2: 0.4, zoom: 2.15 };
+  var PRE_STATE = { started: false };
+  var PLANE_D = 'M 20 0 L 9 2.2 L 2 2.6 L -5 15 L -9.5 15 L -5.5 2.7 L -17 2 L -20.5 7 L -23 7 L -21.5 1.6 L -21.5 -1.6 L -23 -7 L -20.5 -7 L -17 -2 L -5.5 -2.7 L -9.5 -15 L -5 -15 L 2 -2.6 L 9 -2.2 Z';
+
+  function setHandover(fn) { handoverFn = fn; }
+  function isIntro() { return !!(intro && intro.phase !== 'done'); }
+
+  // The day this intro starts from: `intro: { from: 5 }` (day number), or the
+  // day right before this one when it was also a map-cards day.
+  function introPrevIndex(city, idx) {
+    if (!city || !city.intro || prefersReduced) return -1;
+    var cities = (window.JOURNEY && window.JOURNEY.cities) || [];
+    var want = (typeof city.intro === 'object' && city.intro.from != null) ? Number(city.intro.from) : null;
+    var i, c;
+    if (want != null) {
+      for (i = 0; i < cities.length; i++) {
+        c = cities[i];
+        if (c && Number(c.day) === want && c.layout === 'map-cards' && c.map && c.acts && c.acts.length) return i;
+      }
+      return -1;
+    }
+    if (idx > 0 && cities[idx - 1] && cities[idx - 1].layout === 'map-cards' && cities[idx - 1].map) return idx - 1;
+    return -1;
+  }
+
+  function introManifest(city, prev) {
+    var pm = makeMap(prev.map);
+    var cm = makeMap(city.map);
+    var big = bigTexOK();
+    var tx = BASE + 'assets/textures/';
+    function ov(m) { return tx + m.tex + (big ? '_overview_6k.jpg' : '_overview_sm.jpg') + '?v=29'; }
+    var prevActs = prev.acts || [];
+    var items = [
+      { tag: 'prevNear', url: tx + pm.tex + '_pin' + pad2(Math.max(1, prevActs.length)) + '.jpg?v=29', crit: true, w: 2 },
+      { tag: 'prevOver', url: ov(pm), crit: true, w: 2 },
+      { tag: 'curNear', url: tx + cm.tex + '_pin01.jpg?v=29', crit: true, w: 2 },
+      { tag: 'curOver', url: ov(cm), crit: true, w: 2 },
+      { tag: 'earthDay', url: tx + 'earth_atmos_4096.jpg', crit: true, w: 2 },
+      { tag: 'earthLights', url: tx + 'earth_lights_2048.png', crit: true, w: 2 },
+      { tag: 'earthSpec', url: tx + 'earth_specular_2048.jpg', crit: true, w: 2 },
+      { tag: 'earthClouds', url: tx + 'earth_clouds_2048.png', crit: true, w: 2 }
+    ];
+    (city.acts || []).forEach(function (a, k) {
+      items.push({ tag: 'card' + k, url: BASE + 'assets/cards/' + encodeURIComponent(String(a.img || '')), crit: false, w: 1 });
+    });
+    return { items: items, prev: prev, prevMap: pm, curMap: cm, prevPin: Math.max(0, prevActs.length - 1) };
+  }
+
+  function introLoad(man, onEach) {
+    man.done = 0; man.total = 0; man.ready = false;
+    man.items.forEach(function (it) {
+      it.s = 0; it.img = null;
+      man.total += it.w;
+      loadImg(it.url, function (img) {
+        if (it.s) return;
+        it.s = img ? 2 : 3;
+        it.img = img || null;
+        man.done += it.w;
+        if (onEach) { try { onEach(); } catch (e) {} }
+      });
+    });
+  }
+
+  function introItem(man, tag) {
+    for (var i = 0; i < man.items.length; i++) if (man.items[i].tag === tag) return man.items[i];
+    return null;
+  }
+
+  function geoVec(lat, lon) {
+    var phi = (Number(lat) || 0) * Math.PI / 180, lam = (Number(lon) || 0) * Math.PI / 180;
+    return new THREE.Vector3(Math.cos(phi) * Math.sin(lam), Math.sin(phi), Math.cos(phi) * Math.cos(lam));
+  }
+
+  // Rotation that puts the Earth point `vec` at the globe's focus direction
+  // (the same math as the home globe: Euler(lat - latDisp, -lon, 0)).
+  function quatAt(vec, aFv) {
+    var phi = Math.asin(clamp(vec.y, -1, 1)), lam = Math.atan2(vec.x, vec.z);
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(phi - aFv, -lam, 0, 'XYZ'));
+  }
+
+  function ensureEarthTex() {
+    if (earthTexOn || !renderer || !earthMat || !cloudMat) return;
+    earthTexOn = true;
+    var tx = BASE + 'assets/textures/';
+    function apply(mat, key, url) {
+      loadImg(url, function (img) {
+        if (!img || !mat) return;
+        var t = new THREE.Texture(img);
+        t.wrapS = THREE.RepeatWrapping;
+        t.anisotropy = aniso3 || 1;
+        t.needsUpdate = true;
+        mat.uniforms[key].value = t;
+      });
+    }
+    apply(earthMat, 'dayMap', tx + 'earth_atmos_4096.jpg');
+    apply(earthMat, 'nightMap', tx + 'earth_lights_2048.png');
+    apply(earthMat, 'specMap', tx + 'earth_specular_2048.jpg');
+    apply(cloudMat, 'cloudMap', tx + 'earth_clouds_2048.png');
+  }
+
+  function introEnsureTex(I) {
+    if (!I || !renderer) return;
+    if (!I.prevNearTex) { var a = introItem(I.man, 'prevNear'); if (a && a.img) I.prevNearTex = texFromImg(a.img); }
+    if (!I.prevOverTex) { var b = introItem(I.man, 'prevOver'); if (b && b.img) I.prevOverTex = texFromImg(b.img); }
+    ensureEarthTex();
+    if (M && M === I.curMap) { ensureOver(); ensureNear(0); }
+  }
+
+  // Same frame sizes as the home page and the day view (app.js layoutScene).
+  function introFrames(W, H) {
+    var vmin = Math.min(W, H), short = H < 560 && W > H;
+    var homeR = Math.min(0.50 * vmin * (short ? 0.82 : 1), 0.46 * H);
+    var homeCy = H + homeR * 0.02;
+    var capY = H * 0.5, capHalfW = W * (W >= 700 ? 0.52 : 0.54);
+    var dayR = (capY + (capHalfW * capHalfW) / capY) / 2;
+    var dayCy = capY + dayR;
+    return { homeR: homeR, homeCy: homeCy, dayR: dayR, dayCy: dayCy };
+  }
+  function eio(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function slerpVec(a, b, t, out, cosO, sinO) {
+    if (sinO < 1e-5) return out.copy(a).lerp(b, t).normalize();
+    var om = Math.atan2(sinO, cosO);
+    var s1 = Math.sin((1 - t) * om) / sinO, s2 = Math.sin(t * om) / sinO;
+    return out.set(a.x * s1 + b.x * s2, a.y * s1 + b.y * s2, a.z * s1 + b.z * s2);
+  }
+
+  function introEarth(on, alpha) {
+    if (!earthG || !earthMat || !cloudMat) return;
+    earthG.visible = !!on && alpha > 0.001;
+    earthMat.uniforms.uAlpha.value = alpha;
+    cloudMat.uniforms.uAlpha.value = alpha;
+  }
+
+  function introMapUniforms(m, overT, nearT, anchor, nearAnchor, Rg, nearW, alpha) {
+    var U = globeMat.uniforms;
+    U.uAnchor.value.set(anchor.x, anchor.y);
+    U.uRg.value = Rg;
+    U.uF.value.copy(uF); U.uE.value.copy(uE); U.uN.value.copy(uN);
+    U.uOver.value.set(0, 0, m.overSX, m.overSY);
+    if (nearT) { U.nearA.value = nearT; U.uNearA.value.set(nearAnchor.x, nearAnchor.y, m.nearSX, m.nearSY); }
+    else U.nearA.value = blankTex;
+    U.nearB.value = blankTex;
+    U.overMap.value = overT || blankTex;
+    U.uW.value.set(overT ? Math.max(0, 1 - nearW) : 0, nearT ? nearW : 0, 0);
+    U.uAlpha.value = alpha;
+  }
+
+  // Route line + aircraft (screen-space SVG, driven by the projected 3D route).
+  function introRoute(I, q, W, H, s, show, fade) {
+    var D = I.dom; if (!D || !D.route) return;
+    var total = 48, base = '', flown = '', pVis = false, fVis = false;
+    var va = I._ra || (I._ra = new THREE.Vector3()), vb = I._rb || (I._rb = new THREE.Vector3());
+    var lim = 1 / D3 + 0.012;
+    var i, tt, sx, sy;
+    for (i = 0; i <= total; i++) {
+      tt = i / total;
+      slerpVec(I.vI, I.vL, tt, va, I.cosO, I.sinO);
+      vb.copy(va).applyQuaternion(q);
+      if (vb.z > lim) {
+        _p.copy(vb).project(camera3);
+        sx = (_p.x * 0.5 + 0.5) * W; sy = (-_p.y * 0.5 + 0.5) * H;
+        base += (pVis ? ' L ' : ' M ') + sx.toFixed(1) + ' ' + sy.toFixed(1);
+        pVis = true;
+        if (tt <= s + 0.0001) {
+          flown += (fVis ? ' L ' : ' M ') + sx.toFixed(1) + ' ' + sy.toFixed(1);
+          fVis = true;
+        }
+      } else pVis = false;
+    }
+    var px = 0, py = 0, ang = 0, pOn = false;
+    slerpVec(I.vI, I.vL, clamp(s, 0, 1), va, I.cosO, I.sinO);
+    vb.copy(va).applyQuaternion(q);
+    pOn = vb.z > lim;
+    if (pOn) {
+      _p.copy(vb).project(camera3);
+      px = (_p.x * 0.5 + 0.5) * W; py = (-_p.y * 0.5 + 0.5) * H;
+      var behind = s > 0.02;
+      slerpVec(I.vI, I.vL, behind ? s - 0.02 : Math.min(1, s + 0.02), va, I.cosO, I.sinO);
+      vb.copy(va).applyQuaternion(q);
+      _p.copy(vb).project(camera3);
+      var ax = (_p.x * 0.5 + 0.5) * W, ay = (-_p.y * 0.5 + 0.5) * H;
+      ang = (behind ? Math.atan2(py - ay, px - ax) : Math.atan2(ay - py, ax - px)) * 180 / Math.PI;
+      flown += (fVis ? ' L ' : ' M ') + px.toFixed(1) + ' ' + py.toFixed(1);
+    }
+    if (D.routeBase) { D.routeBase.setAttribute('d', base); D.routeBase.style.opacity = (show ? clamp(eio(s / 0.05) * 0.9, 0, 1) : 0).toFixed(3); }
+    if (D.routeFlown) { D.routeFlown.setAttribute('d', flown); D.routeFlown.style.opacity = (show ? 1 : 0).toFixed(3); }
+    if (D.plane) {
+      var op = (show && pOn) ? eio(s / 0.06) * (1 - eio((s - 0.93) / 0.07)) * (fade == null ? 1 : fade) : 0;
+      D.plane.style.opacity = clamp(op, 0, 1).toFixed(3);
+      var sc = clamp((I.globePx || 340) / 360, 0.72, 1.35);
+      D.plane.setAttribute('transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ') rotate(' + ang.toFixed(1) + ') scale(' + sc.toFixed(3) + ')');
+    }
+  }
+
+  function introRgDay(I, W, H, F, cx) {
+    var key = W + '|' + H;
+    if (I.rgKey !== key) {
+      layoutThree(W, H, F.dayR, cx, F.dayCy);
+      I.rgDay = clamp(scaleF / 0.46, 600, 1400 / kVis);
+      I.rgKey = key;
+    }
+    return I.rgDay;
+  }
+
+  function drawIntro(W, H, time, reduced) {
+    var I = intro;
+    if (!I || !renderer || !M) return;
+    var F = introFrames(W, H), cx = W / 2;
+    var D = I.dom;
+    introEnsureTex(I);
+    // A hair in front of the Earth sphere, so the map can fade in over it.
+    globe.scale.setScalar(1.004);
+
+    if (I.phase === 'welcome') {
+      // yesterday's last stop, full day size, while today loads
+      layoutThree(W, H, F.dayR, cx, F.dayCy);
+      var Rn = introRgDay(I, W, H, F, cx);
+      var dr = reduced ? 0 : 9;
+      var axw = I.prevAnchor.x + Math.sin(time * 0.11) * dr;
+      var ayw = I.prevAnchor.y + Math.cos(time * 0.083) * dr;
+      globe.visible = true;
+      introMapUniforms(I.prevMap, I.prevOverTex, I.prevNearTex, { x: axw, y: ayw }, I.prevAnchor, Rn, 1, 1);
+      introEarth(false, 0);
+      if (D && D.route) D.route.classList.remove('is-on');
+      renderer.render(scene3, camera3);
+      return;
+    }
+
+    var t = (performance.now() - I.t0) / 1000;
+    var tPull = INTRO_T.hold, tFly = tPull + INTRO_T.pull, tCf2 = tFly + INTRO_T.fly, tZoom = tCf2 + INTRO_T.cf2, tEnd = tZoom + INTRO_T.zoom;
+
+    if (t < tPull) {
+      // a short beat on yesterday
+      layoutThree(W, H, F.dayR, cx, F.dayCy);
+      var Rn0 = introRgDay(I, W, H, F, cx);
+      globe.visible = true;
+      introMapUniforms(I.prevMap, I.prevOverTex, I.prevNearTex, I.prevAnchor, I.prevAnchor, Rn0, 1, 1);
+      introEarth(false, 0);
+    } else if (t < tFly) {
+      // pull out: yesterday's pin -> overview -> home-globe size -> Earth
+      var u = (t - tPull) / INTRO_T.pull;
+      var e = eio(u);
+      var RnA = introRgDay(I, W, H, F, cx);
+      var R = F.dayR + (F.homeR - F.dayR) * e;
+      var cy = F.dayCy + (F.homeCy - F.dayCy) * e;
+      layoutThree(W, H, R, cx, cy);
+      var RgEndHome = Math.max(I.prevMap.overSX, I.prevMap.overSY) * 0.5 / 1.35;
+      var Rg = RnA * Math.pow(RgEndHome / RnA, e);
+      var nw = 1 - eio((u - 0.02) / 0.4);
+      var mAlpha = 1 - eio((u - 0.62) / 0.36);
+      var eAlpha = eio((u - 0.55) / 0.4);
+      var ka = 1 - eio((u - 0.08) / 0.55);
+      if (mAlpha > 0.002) {
+        globe.visible = true;
+        introMapUniforms(I.prevMap, I.prevOverTex, I.prevNearTex, { x: I.prevAnchor.x * ka, y: I.prevAnchor.y * ka }, I.prevAnchor, Rg, nw, mAlpha);
+      } else globe.visible = false;
+      introEarth(eAlpha > 0.002, eAlpha);
+      if (earthG) earthG.quaternion.copy(quatAt(I.vI, aF));
+      if (D && D.route) D.route.classList.remove('is-on');
+    } else if (t < tCf2) {
+      // flight: Earth at home-globe size; the aircraft crosses to today's city
+      var s = eio((t - tFly) / INTRO_T.fly);
+      layoutThree(W, H, F.homeR, cx, F.homeCy);
+      var qI = quatAt(I.vI, aF), qM = quatAt(I.vM, aF), qL = quatAt(I.vL, aF);
+      var q = I._q || (I._q = new THREE.Quaternion());
+      if (s < 0.3) q.slerpQuaternions(qI, qM, eio(s / 0.3));
+      else if (s < 0.62) q.copy(qM);
+      else q.slerpQuaternions(qM, qL, eio((s - 0.62) / 0.38));
+      globe.visible = false;
+      if (earthG) { earthG.visible = true; earthG.quaternion.copy(q); }
+      if (earthMat) earthMat.uniforms.uAlpha.value = 1;
+      if (cloudMat) cloudMat.uniforms.uAlpha.value = 1;
+      if (D && D.route && !D.route.classList.contains('is-on')) D.route.classList.add('is-on');
+      I.globePx = F.homeR;
+      introRoute(I, q, W, H, s, true, 1);
+    } else if (t < tZoom) {
+      // arrival: Earth turns into today's map at home-globe size
+      var v2 = (t - tCf2) / INTRO_T.cf2;
+      layoutThree(W, H, F.homeR, cx, F.homeCy);
+      if (earthG) earthG.quaternion.copy(quatAt(I.vL, aF));
+      var eA2 = 1 - eio((v2 - 0.05) / 0.85);
+      var mA2 = eio((v2 - 0.12) / 0.85);
+      introEarth(eA2 > 0.002, eA2);
+      var RgOverA = Math.max(M.overSX, M.overSY) * 0.5 / 1.35;
+      if (mA2 > 0.002) {
+        globe.visible = true;
+        introMapUniforms(M, overTex, null, { x: 0, y: 0 }, I.curAnchor, RgOverA, 0, mA2);
+      } else globe.visible = false;
+      if (D && D.route) D.route.classList.remove('is-on');
+      if (D && D.plane) D.plane.style.opacity = '0';
+      if (D && D.routeBase) D.routeBase.style.opacity = '0';
+      if (D && D.routeFlown) D.routeFlown.style.opacity = '0';
+    } else if (t < tEnd) {
+      // zoom in to today's first stop and grow to day size
+      var v3 = eio((t - tZoom) / INTRO_T.zoom);
+      var RnDay = introRgDay(I, W, H, F, cx);
+      var R3 = F.homeR + (F.dayR - F.homeR) * v3;
+      var cy3 = F.homeCy + (F.dayCy - F.homeCy) * v3;
+      layoutThree(W, H, R3, cx, cy3);
+      var RgOver3 = Math.max(M.overSX, M.overSY) * 0.5 / 1.35;
+      var Rg3 = RgOver3 * Math.pow(RnDay / RgOver3, v3);
+      var nw3 = eio((v3 - 0.66) / 0.34);
+      var nearT = (nearTex[0] && nearTex[0].tex) ? nearTex[0].tex : null;
+      var dr3 = reduced ? 0 : 9;
+      var k3 = eio((v3 - 0.9) / 0.1);
+      var anch3 = { x: I.curAnchor.x * v3 + Math.sin(time * 0.11) * dr3 * k3, y: I.curAnchor.y * v3 + Math.cos(time * 0.083) * dr3 * k3 };
+      globe.visible = true;
+      introMapUniforms(M, overTex, nearT, anch3, I.curAnchor, Rg3, nearT ? nw3 : 0, 1);
+      introEarth(false, 0);
+    } else {
+      introFinish();
+    }
+    renderer.render(scene3, camera3);
+  }
+
+  function introRefreshUI() {
+    if (!intro || !intro.dom) return;
+    var I = intro, D = I.dom, man = I.man;
+    var prog = man.total ? man.done / man.total : 0;
+    var ready = true;
+    for (var i = 0; i < man.items.length; i++) if (man.items[i].crit && !man.items[i].s) { ready = false; break; }
+    man.ready = ready;
+    if (D.fill) D.fill.style.width = Math.round(clamp(prog, 0, 1) * 100) + '%';
+    var showBtn = ready && prog >= 0.78 && I.phase === 'welcome';
+    if (D.ui) D.ui.classList.toggle('is-ready', showBtn);
+    if (D.note && !ready) D.note.textContent = 'Wrapping ' + (I.cityName || 'today') + '\u2026 ' + Math.round(clamp(prog, 0, 1) * 100) + '%';
+  }
+
+  function introClicked() {
+    if (!intro || intro.phase !== 'welcome' || !intro.man || !intro.man.ready) return;
+    intro.phase = 'play';
+    intro.t0 = performance.now();
+    intro.rgKey = '';
+    var D = intro.dom;
+    if (D && D.ui) D.ui.classList.add('is-gone');
+    if (D && D.btn) { try { D.btn.blur(); } catch (e) {} }
+    if (D && D.plane) D.plane.style.opacity = '0';
+  }
+
+  function introFinish() {
+    if (!intro || intro.phase === 'done') return;
+    intro.phase = 'done';
+    if (rootEl) rootEl.classList.remove('is-intro');
+    document.body.classList.remove('day-intro');
+    if (globe) { globe.visible = true; globe.scale.setScalar(1); }
+    if (globeMat) globeMat.uniforms.uAlpha.value = 1;
+    introEarth(false, 0);
+    if (intro.dom) {
+      if (intro.dom.ui) intro.dom.ui.classList.add('is-gone');
+      if (intro.dom.route) intro.dom.route.classList.remove('is-on');
+      if (intro.dom.plane) intro.dom.plane.style.opacity = '0';
+      if (intro.dom.routeBase) intro.dom.routeBase.style.opacity = '0';
+      if (intro.dom.routeFlown) intro.dom.routeFlown.style.opacity = '0';
+    }
+    if (handoverFn) { try { handoverFn(); } catch (e) {} }
+  }
+
+  // Back to the welcome screen ("Enter today?") for the next time the day opens.
+  function cancelIntro() {
+    if (!intro) return;
+    document.body.classList.remove('day-intro');
+    if (rootEl) rootEl.classList.remove('is-intro');
+    if (globe) { globe.visible = true; globe.scale.setScalar(1); }
+    if (globeMat) globeMat.uniforms.uAlpha.value = 1;
+    introEarth(false, 0);
+    intro.phase = 'welcome';
+    intro.t0 = 0;
+    intro.rgKey = '';
+    var D = intro.dom;
+    if (D) {
+      if (D.ui) D.ui.classList.remove('is-gone');
+      if (D.route) D.route.classList.remove('is-on');
+      if (D.plane) D.plane.style.opacity = '0';
+      if (D.routeBase) D.routeBase.style.opacity = '0';
+      if (D.routeFlown) D.routeFlown.style.opacity = '0';
+    }
+    introRefreshUI();
+  }
+
+  function introArm(city, idx, pi) {
+    var cities = (window.JOURNEY && window.JOURNEY.cities) || [];
+    var prev = cities[pi];
+    var man = introManifest(city, prev);
+    var prevActs = prev.acts || [];
+    var last = prevActs.length ? prevActs[prevActs.length - 1] : null;
+    var at = (last && last.at && last.at.length === 2) ? last.at : [prev.lat, prev.lon];
+    var pm = man.prevMap;
+    var D = {
+      ui: rootEl.querySelector('.d3-intro-ui'),
+      fill: rootEl.querySelector('.d3-intro-fill'),
+      note: rootEl.querySelector('.d3-intro-note'),
+      btn: rootEl.querySelector('.d3-enter'),
+      route: rootEl.querySelector('.d3-route'),
+      routeBase: rootEl.querySelector('.d3-route-base'),
+      routeFlown: rootEl.querySelector('.d3-route-flown'),
+      plane: rootEl.querySelector('.d3-plane')
+    };
+    intro = {
+      phase: 'welcome', t0: 0, prevIdx: pi, prev: prev, prevMap: pm, prevPin: man.prevPin,
+      prevAnchor: { x: (Number(at[1]) - pm.lon) * pm.mLon, y: (Number(at[0]) - pm.lat) * pm.mLat },
+      curMap: M, curAnchor: { x: pinMap[0].x, y: pinMap[0].y },
+      vI: geoVec(pm.lat, pm.lon), vL: geoVec(M.lat, M.lon),
+      cityName: city.city || '', man: man, prevNearTex: null, prevOverTex: null, dom: D,
+      rgKey: '', rgDay: 0, globePx: 0
+    };
+    intro.vM = new THREE.Vector3().addVectors(intro.vI, intro.vL);
+    if (intro.vM.lengthSq() < 1e-6) intro.vM.copy(intro.vI);
+    intro.vM.normalize();
+    intro.cosO = clamp(intro.vI.dot(intro.vL), -1, 1);
+    intro.sinO = Math.sqrt(Math.max(0, 1 - intro.cosO * intro.cosO));
+    if (D.btn) D.btn.addEventListener('click', introClicked);
+    ensureEarthTex();
+    introLoad(man, introRefreshUI);
+    introRefreshUI();
+  }
+
+  // Start fetching today's intro pictures as soon as the page is up, so the
+  // first open of the day is already mostly loaded (it loads in the background).
+  function preloadLatestIntro() {
+    if (prefersReduced || PRE_STATE.started) return;
+    var cities = (window.JOURNEY && window.JOURNEY.cities) || [];
+    var pick = -1, i, c;
+    for (i = cities.length - 1; i >= 0; i--) {
+      c = cities[i];
+      if (c && c.status !== 'locked' && c.layout === 'map-cards' && c.intro && introPrevIndex(c, i) >= 0) { pick = i; break; }
+    }
+    if (pick < 0) return;
+    PRE_STATE.started = true;
+    var city = cities[pick];
+    introLoad(introManifest(city, cities[introPrevIndex(city, pick)]), null);
+  }
+  if (document.readyState === 'complete') setTimeout(preloadLatestIntro, 1500);
+  else window.addEventListener('load', function () { setTimeout(preloadLatestIntro, 1500); });
+
+  // ============================================================
   //  MOUNT
   // ============================================================
   function mount(city, idx) {
@@ -573,6 +1171,15 @@ window.DAY_THREE = (function () {
     cueEl = cueEl || document.getElementById('day-cue');
     if (!rootEl) return;
     if (mountedIdx === idx) return;
+
+    if (intro) {
+      if (intro.prevNearTex && intro.prevNearTex.dispose) intro.prevNearTex.dispose();
+      if (intro.prevOverTex && intro.prevOverTex.dispose) intro.prevOverTex.dispose();
+      document.body.classList.remove('day-intro');
+      intro = null;
+    }
+    if (rootEl) rootEl.classList.remove('is-intro');
+    var introPi = introPrevIndex(city, idx);
 
     var acts = city.acts || [];
     total = acts.length;
@@ -637,6 +1244,28 @@ window.DAY_THREE = (function () {
         '</div>';
     });
 
+    // Day intro markup (only when this day starts from yesterday's map)
+    var introHTML = '';
+    if (introPi >= 0) {
+      var pv = ((window.JOURNEY && window.JOURNEY.cities) || [])[introPi] || {};
+      introHTML =
+        '<div class="d3-intro">' +
+          '<div class="d3-intro-ui">' +
+            '<p class="d3-intro-kicker">Yesterday <span aria-hidden="true">\u2726</span> ' + esc(pv.city || '') + '</p>' +
+            '<div class="d3-intro-load">' +
+              '<span class="d3-intro-bar"><i class="d3-intro-fill"></i></span>' +
+              '<span class="d3-intro-note">Wrapping ' + esc(city.city || 'today') + '\u2026</span>' +
+            '</div>' +
+            '<button class="d3-enter" type="button">Enter today?</button>' +
+          '</div>' +
+          '<svg class="d3-route" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
+            '<path class="d3-route-base" d=""/>' +
+            '<path class="d3-route-flown" d=""/>' +
+            '<g class="d3-plane"><path d="' + PLANE_D + '"/></g>' +
+          '</svg>' +
+        '</div>';
+    }
+
     rootEl.innerHTML =
       '<div class="d3-scene">' +
         '<canvas class="d3-canvas" aria-hidden="true"></canvas>' +
@@ -649,6 +1278,7 @@ window.DAY_THREE = (function () {
       '</div>' +
       '<div class="d2-cards d3-cards">' + cardsHTML + ghostsHTML + '</div>' +
       '<div class="d2-acts d3-acts">' + actsHTML + '</div>' +
+      introHTML +
       '<p class="d3-credit">Map: Esri World Imagery \u2014 Esri, Maxar, Earthstar Geographics, and the GIS User Community</p>';
 
     sceneEl = rootEl.querySelector('.d3-scene');
@@ -717,6 +1347,7 @@ window.DAY_THREE = (function () {
 
     initThree();
     if (texLoader) { ensureOver(); ensureNear(0); ensureNear(1); }
+    if (introPi >= 0 && renderer) introArm(city, idx, introPi);
   }
 
   // ============================================================
@@ -735,6 +1366,14 @@ window.DAY_THREE = (function () {
     }
     rootEl.style.visibility = 'visible';
     rootEl.style.opacity = vis.toFixed(3);
+
+    // day intro: yesterday's screen with "Enter today?", then the flight
+    if (intro && intro.phase !== 'done') {
+      if (!rootEl.classList.contains('is-intro')) rootEl.classList.add('is-intro');
+      if (!document.body.classList.contains('day-intro')) document.body.classList.add('day-intro');
+      drawIntro(W, H, time, reduced);
+      return;
+    }
 
     // pair metrics only change with the window, not while the globe grows
     var metGeo = W + '|' + H + '|' + cx.toFixed(1);
@@ -968,6 +1607,26 @@ window.DAY_THREE = (function () {
     has: has,
     mount: mount,
     update: update,
+    isIntro: isIntro,
+    cancelIntro: cancelIntro,
+    setHandover: setHandover,
+    introInfo: function () {
+      if (!intro) return null;
+      var man = intro.man, prog = man && man.total ? man.done / man.total : 0;
+      var t = intro.phase === 'play' ? (performance.now() - intro.t0) / 1000 : 0;
+      var seg = intro.phase;
+      if (intro.phase === 'play') {
+        var tp = INTRO_T.hold, tf = tp + INTRO_T.pull, tc = tf + INTRO_T.fly, tz = tc + INTRO_T.cf2, te = tz + INTRO_T.zoom;
+        seg = t < tp ? 'hold' : t < tf ? 'pull' : t < tc ? 'fly' : t < tz ? 'cf2' : t < te ? 'zoom' : 'end';
+      }
+      return {
+        phase: intro.phase, seg: seg, t: Number(t.toFixed(2)),
+        ready: !!(man && man.ready), progress: Number(prog.toFixed(3)), prev: intro.prev && intro.prev.city, city: intro.cityName,
+        earth: earthG && earthG.visible ? Number(earthMat.uniforms.uAlpha.value.toFixed(2)) : 0,
+        mapA: globeMat ? Number(globeMat.uniforms.uAlpha.value.toFixed(2)) : -1,
+        rg: globeMat ? Math.round(globeMat.uniforms.uRg.value) : 0
+      };
+    },
     count: function () { return actEls.length; },
     reset: function () { mountedIdx = -1; }
   };
