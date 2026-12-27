@@ -48,9 +48,9 @@ a `status`:
 - `locked`: blurred out, no globe marker, clicking shows "still a secret".
   Its `lat`/`lon` still turn the globe to a spot on Earth.
 
-Current state: Day 01 Dubai, Day 02 St Davids, Day 03 Cairo, Day 04 Antakya
-and Day 05 Incheon are `open`. Days 06–22 are `locked` (change their
-coordinates and add content when you pick the city).
+Current state: Day 01 Dubai, Day 02 St Davids, Day 03 Cairo, Day 04 Antakya,
+Day 05 Incheon and Day 06 London are `open`. Days 07–22 are `locked` (change
+their coordinates and add content when you pick the city).
 
 - `lat`: + North, - South. `lon`: + East, - West.
 - `day` is optional and defaults to the entry's position (Day 01, Day 02, ...).
@@ -110,7 +110,7 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
   in `assets/cards/`) plus `tag`, `lines` and optional `body`, same as Day 01.
 - Day 01 is unchanged and still uses `day-one.js`.
 
-### Built day (Day 03 — Cairo, Day 04 — Antakya, Day 05 — Incheon: portrait cards on a city-map globe)
+### Built day (Day 03 — Cairo, Day 04 — Antakya, Day 05 — Incheon, Day 06 — London: portrait cards on a city-map globe)
 
 Add `layout: "map-cards"` plus a `map: { lat, lon, half, tex }` frame to a city
 entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
@@ -175,12 +175,12 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05)
-- `journey-data.js` — all of your content (Day 01–05 acts, map frames and orbit text included)
+- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon / Day 06 London engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05)
+- `journey-data.js` — all of your content (Day 01–06 acts, map frames and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a
-  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`), Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`, `antakya_pin01.jpg`…`antakya_pin10.jpg`) and Day 05 Incheon map textures (`incheon_overview_6k.jpg`, `incheon_overview_sm.jpg`, `incheon_pin01.jpg`…`incheon_pin10.jpg`)
-- `assets/cards/` — Day 02, Day 03, Day 04 and Day 05 card photos
+  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`), Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`,   `antakya_pin01.jpg`…`antakya_pin10.jpg`), Day 05 Incheon map textures (`incheon_overview_6k.jpg`, `incheon_overview_sm.jpg`, `incheon_pin01.jpg`…`incheon_pin10.jpg`) and Day 06 London map textures (`london_overview_6k.jpg`, `london_overview_sm.jpg`, `london_pin01.jpg`…`london_pin10.jpg`)
+- `assets/cards/` — Day 02, Day 03, Day 04, Day 05 and Day 06 card photos
 
 ## Photo and texture credits
 
@@ -231,6 +231,18 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   - 09 Yeon-o-jeong pavilion, Freedom Park — 잉여빵, CC BY-SA 3.0
   - 10 Eurwangni (Eulwangri) Beach, Yeongjongdo — Ken Eckert, CC BY-SA 4.0
 - Incheon map textures (`assets/textures/incheon_*.jpg`) — Esri World Imagery exports, same terms and credit line as Cairo and Antakya.
+- Day 06 card photos (Wikimedia Commons):
+  - 01 Tower Bridge at dawn — Fuzzypiggy, CC BY-SA 3.0
+  - 02 Elizabeth Tower (Big Ben) and the north front of the Palace of Westminster — Christian David, CC BY-SA 4.0
+  - 03 Piccadilly Circus at blue hour (Open Happiness) — Jimmy Baikovicius, CC BY-SA 2.0
+  - 04 St Paul’s Cathedral from above — Mark Fosh, CC BY 2.0
+  - 05 Covent Garden Market interior — Diliff; derivative work SilkTork, CC BY 2.5
+  - 06 Westminster Abbey, west front — Antiquary, CC BY 4.0
+  - 07 Buckingham Palace in the morning — Julian Herzog, CC BY 4.0
+  - 08 Church of St Martin-in-the-Fields, Trafalgar Square — Doyle of London, CC BY-SA 4.0
+  - 09 Albert Bridge at night — Diliff, CC BY-SA 3.0
+  - 10 London Eye at sunset — Billy Hicks, CC BY-SA 3.0
+- London map textures (`assets/textures/london_*.jpg`) — Esri World Imagery exports, same terms and credit line as Cairo and Antakya.
 
 ## Notes
 

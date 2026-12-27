@@ -495,9 +495,108 @@ window.JOURNEY = {
         }
       ]
     },
-    // ---------- Days 06–22 — LOCKED (hidden) ----------
+    // ---------- Day 06 — OPEN (portrait card path on the real London map globe) ----------
+    {
+      status: "open",
+      layout: "map-cards",
+      day: 6,
+      city: "London",
+      country: "England",
+      lat: 51.4983,
+      lon: -0.1202,
+      date: "",
+      phrase: "Cheers",
+      meaning: "thank you, in British English",
+      note: "London is where Boxing Day took shape: churches opened alms boxes for the poor, and households handed out Christmas boxes the day after Christmas. The city spans the Thames with bridges, towers and domes, and in December it glows with lights.",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: 51.4983, lon: -0.1202, half: 0.055, tex: "london" },
+      orbit: "London ✦ Boxing Day ✦ ",
+      acts: [
+        {
+          tag: "Stop six",
+          img: "day06-01.jpg",
+          pin: "Tower Bridge",
+          at: [51.50546, -0.07545],
+          lines: ["Stop six:", "London,", "England."],
+          body: ""
+        },
+        {
+          tag: "27 December",
+          img: "day06-02.jpg",
+          pin: "Big Ben & Palace of Westminster",
+          at: [51.50073, -0.12463],
+          lines: ["Today is", "December 27th,", "17 days to go."],
+          body: "And we are here because of Boxing Day."
+        },
+        {
+          tag: "Full transparency",
+          img: "day06-03.jpg",
+          pin: "Piccadilly Circus",
+          at: [51.51007, -0.13399],
+          lines: ["Full transparency:", "I got my dates", "mixed up."],
+          body: "Boxing Day was actually yesterday, but I was so eager to show off Incheon that I bumped it ahead of London."
+        },
+        {
+          tag: "Where it took shape",
+          img: "day06-04.jpg",
+          pin: "St Paul's Cathedral",
+          at: [51.51383, -0.09836],
+          lines: ["Either way,", "London is where", "the tradition", "took shape:"],
+          body: "churches opening alms boxes for the poor and households handing out Christmas boxes the day after Christmas."
+        },
+        {
+          tag: "Boxing Day gifts",
+          img: "day06-05.jpg",
+          pin: "Covent Garden Market",
+          at: [51.51179, -0.12310],
+          lines: ["Since we are on", "the topic of", "Boxing Day gifts,"],
+          body: "I actually got mine for this year early: on September 1st. You already know what I mean."
+        },
+        {
+          tag: "In person",
+          img: "day06-06.jpg",
+          pin: "Westminster Abbey",
+          at: [51.49937, -0.12730],
+          lines: ["I really wish", "I were there", "with you right now"],
+          body: "so I could give you everything I wanted to in person too."
+        },
+        {
+          tag: "Perspective",
+          img: "day06-07.jpg",
+          pin: "Buckingham Palace",
+          at: [51.50136, -0.14192],
+          lines: ["Still, the whole", "season puts gifts", "into perspective."],
+          body: ""
+        },
+        {
+          tag: "The greatest gift",
+          img: "day06-08.jpg",
+          pin: "St Martin-in-the-Fields",
+          at: [51.50889, -0.12806],
+          lines: ["The greatest gift", "to mankind", "is Christ Himself", "through His coming."],
+          body: ""
+        },
+        {
+          tag: "His greatest gift",
+          img: "day06-09.jpg",
+          pin: "Albert Bridge",
+          at: [51.48278, -0.16500],
+          lines: ["And as far as", "I am concerned,", "His greatest gift", "to me is you."],
+          body: ""
+        },
+        {
+          tag: "Born",
+          img: "day06-10.jpg",
+          pin: "The London Eye",
+          at: [51.50332, -0.11952],
+          lines: ["I am honestly", "so grateful", "you were born."],
+          body: ""
+        }
+      ]
+    },
+
+    // ---------- Days 07–22 — LOCKED (hidden) ----------
     // The lat/lon below only move the globe. Swap in the real city when you pick it.
-    { status: "locked", lat: 48.8566, lon: 2.3522 },    // Day 06
     { status: "locked", lat: 40.7128, lon: -74.0060 },  // Day 07
     { status: "locked", lat: -22.9068, lon: -43.1729 }, // Day 08
     { status: "locked", lat: -34.6037, lon: -58.3816 }, // Day 09
