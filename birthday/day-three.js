@@ -86,7 +86,7 @@ window.DAY_THREE = (function () {
   var mountedIdx = -1;
   var rootEl, stepEl, cueEl;
   var sceneEl = null, canvasEl = null, pinsEl = null, orbitEl = null, orbitPath = null, orbitG = null, orbitTp = null, fallbackEl = null;
-  var cardEls = [], ghostEls = [], actEls = [], pinEls = [], pinMap = [], entrySides = [];
+  var cardEls = [], ghostEls = [], actEls = [], pinEls = [], pinMap = [], entrySides = [], bgEls = [];
   var total = 0, maxStep = 0;
   var lastGeo = '', lastMetGeo = '', activeAct = -1, met = null;
 
@@ -1185,8 +1185,8 @@ window.DAY_THREE = (function () {
     total = acts.length;
     M = makeMap(city.map);
     M.approach = city.textReveal === 'approach';   // Day 05 moon-style text
-    var cardsHTML = '', ghostsHTML = '', actsHTML = '', pinsHTML = '';
-    cardEls = []; ghostEls = []; actEls = []; pinEls = []; pinMap = [];
+    var cardsHTML = '', ghostsHTML = '', actsHTML = '', pinsHTML = '', bgHTML = '';
+    cardEls = []; ghostEls = []; actEls = []; pinEls = []; pinMap = []; bgEls = [];
 
     acts.forEach(function (a, k) {
       var acc = ACCENTS[k % ACCENTS.length];
@@ -1201,6 +1201,9 @@ window.DAY_THREE = (function () {
           '</div>' +
         '</div>';
       cardEls.push({ el: null, side: (k % 2 === 0) ? -1 : 1, vis: null });
+      if (city.backdrop) {
+        bgHTML += '<div class="d3-bg" data-bg="' + k + '" style="background-image:url(\'' + esc(src) + '\')"></div>';
+      }
     });
 
     GHOSTS.forEach(function (g, gi) {
@@ -1268,6 +1271,7 @@ window.DAY_THREE = (function () {
 
     rootEl.innerHTML =
       '<div class="d3-scene">' +
+        (bgHTML ? '<div class="d3-backdrop" aria-hidden="true">' + bgHTML + '</div>' : '') +
         '<canvas class="d3-canvas" aria-hidden="true"></canvas>' +
         '<div class="d3-fallback" aria-hidden="true"></div>' +
         '<div class="d3-pins">' + pinsHTML + '</div>' +
@@ -1304,6 +1308,8 @@ window.DAY_THREE = (function () {
     }
     var pels = rootEl.querySelectorAll('.d3-pin');
     for (i = 0; i < pels.length; i++) pinEls.push({ el: pels[i], vis: null, on: false });
+    var bels = rootEl.querySelectorAll('.d3-bg');
+    for (i = 0; i < bels.length; i++) bgEls.push({ el: bels[i], vis: null });
 
     maxStep = 0;
     for (i = 1; i < pinMap.length; i++) {
@@ -1353,6 +1359,27 @@ window.DAY_THREE = (function () {
   // ============================================================
   //  UPDATE (called every frame by app.js)
   // ============================================================
+  // Opt-in (`backdrop: true` on the city entry): each slide's card photo
+  // fills the whole screen behind the globe. It is darkened 10% and blurred
+  // a little (10px). Slide k is at home at f = k + 1; the next photo fades
+  // over the old one in the middle of the turn.
+  function drawBackdrop(f, vis) {
+    if (!bgEls.length) return;
+    var ff = clamp(f, 0, total);
+    for (var k = 0; k < bgEls.length; k++) {
+      var c = k + 1, B = bgEls[k];
+      var op = ss(c - 0.65, c - 0.35, ff) * (1 - ss(c + 0.35, c + 0.65, ff));
+      if (k === 0) op = ss(0.10, 0.9, ff) * (1 - ss(c + 0.35, c + 0.65, ff));
+      op *= vis;
+      if (op <= 0.004) {
+        if (B.vis !== false) { B.vis = false; B.el.style.visibility = 'hidden'; B.el.style.opacity = '0'; }
+      } else {
+        if (B.vis !== true) { B.vis = true; B.el.style.visibility = 'visible'; }
+        B.el.style.opacity = op.toFixed(3);
+      }
+    }
+  }
+
   function update(f, vis, W, H, R, cx, cy, time, reduced) {
     if (mountedIdx < 0 || !total) return;
     f = clamp(f, 0, total);
@@ -1374,6 +1401,9 @@ window.DAY_THREE = (function () {
       drawIntro(W, H, time, reduced);
       return;
     }
+
+    // slide photo backdrop behind the globe (opt-in)
+    drawBackdrop(f, vis);
 
     // pair metrics only change with the window, not while the globe grows
     var metGeo = W + '|' + H + '|' + cx.toFixed(1);

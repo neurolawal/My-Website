@@ -598,9 +598,113 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Days 07–22 — LOCKED (hidden) ----------
+    // ---------- Day 07 — OPEN (portrait card path on the real Cape Town map globe) ----------
+    {
+      status: "open",
+      layout: "map-cards",
+      day: 7,
+      city: "Cape Town",
+      country: "South Africa",
+      lat: -33.945,
+      lon: 18.410,
+      date: "",
+      phrase: "Molo",
+      meaning: "hello, in Xhosa",
+      note: "Cape Town sits under a flat-topped mountain that often wears a blanket of cloud. The city wraps around the mountain and the sea: bright streets, a busy waterfront, and long roads that follow the cliffs. I have known Table Mountain from a distance for years. Today I finally bring you there.",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: -33.945, lon: 18.410, half: 0.17, tex: "capetown" },
+      // Opening intro: start on yesterday's map (Day 06, London), zoom out to
+      // the home-globe size, fly across to Cape Town, then zoom in to the first stop.
+      intro: { from: 6 },
+      // Each slide's card photo also fills the screen behind the globe.
+      backdrop: true,
+      orbit: "Cape Town \u2726 Molo \u2726 ",
+      acts: [
+        {
+          tag: "Stop seven",
+          img: "day07-01.jpg",
+          pin: "Table Mountain",
+          at: [-33.9622, 18.4136],
+          lines: ["Stop seven:", "Cape Town,", "South Africa."],
+          body: ""
+        },
+        {
+          tag: "28 December",
+          img: "day07-02.jpg",
+          pin: "V&A Waterfront",
+          at: [-33.9062, 18.4197],
+          lines: ["Today is", "December 28th,", "16 days to go."],
+          body: "And we are here because of one landmark: Table Mountain."
+        },
+        {
+          tag: "Primary school",
+          img: "day07-03.jpg",
+          pin: "Bo-Kaap",
+          at: [-33.9206, 18.4146],
+          lines: ["I first came across", "it back in", "primary school,"],
+          body: "and I was instantly fascinated by it."
+        },
+        {
+          tag: "Long before",
+          img: "day07-04.jpg",
+          pin: "Signal Hill",
+          at: [-33.9178, 18.3986],
+          lines: ["That was long before", "traveling out of", "my country even felt", "like a real possibility", "in my head."],
+          body: ""
+        },
+        {
+          tag: "Back again",
+          img: "day07-05.jpg",
+          pin: "Twelve Apostles",
+          at: [-33.9910, 18.3560],
+          lines: ["Funny enough, at least", "once every two", "or three years", "since then,"],
+          body: "it just pops back into my mind."
+        },
+        {
+          tag: "Share",
+          img: "day07-06.jpg",
+          pin: "Kirstenbosch",
+          at: [-33.9880, 18.4327],
+          lines: ["Now it is back again,", "and I realized", "something:"],
+          body: "this is a part of my past I would really love to share with my future, hopefully with you."
+        },
+        {
+          tag: "Touch the clouds",
+          img: "day07-07.jpg",
+          pin: "Maclear's Beacon",
+          at: [-33.9669, 18.4258],
+          lines: ["Did you know you can", "basically touch", "the clouds up there?"],
+          body: "The flat top traps thick cloud cover locals call the tablecloth, so standing at the summit puts you right inside it."
+        },
+        {
+          tag: "One day",
+          img: "day07-08.jpg",
+          pin: "Aerial Cableway",
+          at: [-33.9484, 18.4035],
+          lines: ["I would genuinely", "love to take that", "ride up with you", "one day"],
+          body: "and see it in person instead of just picturing it."
+        },
+        {
+          tag: "Beside me",
+          img: "day07-09.jpg",
+          pin: "Chapman's Peak Drive",
+          at: [-34.0860, 18.3550],
+          lines: ["It feels right bringing", "you into places", "I have wondered", "about for years,"],
+          body: "because you are the person I want beside me when I finally get to them."
+        },
+        {
+          tag: "Born",
+          img: "day07-10.jpg",
+          pin: "Lion's Head",
+          at: [-33.9358, 18.3894],
+          lines: ["Again, mo dupe gan", "that you were born!"],
+          body: ""
+        }
+      ]
+    },
+
+    // ---------- Days 08–22 — LOCKED (hidden) ----------
     // The lat/lon below only move the globe. Swap in the real city when you pick it.
-    { status: "locked", lat: 40.7128, lon: -74.0060 },  // Day 07
     { status: "locked", lat: -22.9068, lon: -43.1729 }, // Day 08
     { status: "locked", lat: -34.6037, lon: -58.3816 }, // Day 09
     { status: "locked", lat: 19.4326, lon: -99.1332 },  // Day 10
