@@ -110,7 +110,7 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
   in `assets/cards/`) plus `tag`, `lines` and optional `body`, same as Day 01.
 - Day 01 is unchanged and still uses `day-one.js`.
 
-### Built day (Day 03 — Cairo, Day 04 — Antakya, Day 05 — Incheon, Day 06 — London, Day 07 — Cape Town: portrait cards on a city-map globe)
+### Built day (Day 03 — Cairo, Day 04 — Antakya, Day 05 — Incheon, Day 06 — London, Day 07 — Cape Town, Day 08 — Baikonur: portrait cards on a city-map globe)
 
 Add `layout: "map-cards"` plus a `map: { lat, lon, half, tex }` frame to a city
 entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
@@ -167,16 +167,19 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   export those regions from Esri World Imagery (or any licensed tile source)
   with files named `<tex>_overview_6k.jpg` (6144 px), `<tex>_overview_sm.jpg`
   (4096 px) and `<tex>_pinNN.jpg` (2048 px), then set `map` on the entry.
-- Day 07 has `backdrop: true` (opt-in per city): each slide's card photo
+- Day 07 and Day 08 have `backdrop: true` (opt-in per city): each slide's card photo
   fills the whole screen behind the globe while you scroll through the day. It
   is darkened 10% and blurred 10px. The next slide's photo fades in over the
   old one in the middle of the dock. The backdrop is hidden during the opening
-  intro and at the blank start (f = 0).
-- Day 06 and Day 07 have an opening intro: add `intro: { from: <day number> }`
+  intro and at the blank start (f = 0). With a backdrop on, the globe's blue
+  atmosphere glow halos are turned off in the slide view: they draw over the
+  photo as a dark disc, so the photo now runs right up to the globe edge (the
+  globe keeps its own thin blue rim).
+- Day 06, Day 07 and Day 08 have an opening intro: add `intro: { from: <day number> }`
   (or just `intro: true` to start from the day before, if that was also a
   map-cards day) to a map-cards entry. When the day opens, the first screen is
   the previous day's last stop on the previous day's map (Day 06: Incheon;
-  Day 07: London). In the
+  Day 07: London; Day 08: Cape Town). In the
   background, the page fetches the previous day's maps, today's overview and
   first stop map, the Earth maps and today's card photos (it starts doing this
   after the home page has loaded). A thin load bar sits under the caption
@@ -198,12 +201,12 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon / Day 06 London / Day 07 Cape Town engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05); optional slide-photo backdrop behind the globe (Day 07); Day 06 and Day 07 also have the opening intro (yesterday's map → "Enter today?" → home-size Earth → aircraft → today's first stop)
-- `journey-data.js` — all of your content (Day 01–07 acts, map frames and orbit text included)
+- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon / Day 06 London / Day 07 Cape Town / Day 08 Baikonur engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05); optional slide-photo backdrop behind the globe (Day 07, Day 08); Day 06, Day 07 and Day 08 also have the opening intro (yesterday's map → "Enter today?" → home-size Earth → aircraft → today's first stop)
+- `journey-data.js` — all of your content (Day 01–08 acts, map frames and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a
-  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`), Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`,   `antakya_pin01.jpg`…`antakya_pin10.jpg`), Day 05 Incheon map textures (`incheon_overview_6k.jpg`, `incheon_overview_sm.jpg`, `incheon_pin01.jpg`…`incheon_pin10.jpg`), Day 06 London map textures (`london_overview_6k.jpg`, `london_overview_sm.jpg`, `london_pin01.jpg`…`london_pin10.jpg`) and Day 07 Cape Town map textures (`capetown_overview_6k.jpg`, `capetown_overview_sm.jpg`, `capetown_pin01.jpg`…`capetown_pin10.jpg`)
-- `assets/cards/` — Day 02, Day 03, Day 04, Day 05, Day 06 and Day 07 card photos
+  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`), Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`,   `antakya_pin01.jpg`…`antakya_pin10.jpg`), Day 05 Incheon map textures (`incheon_overview_6k.jpg`, `incheon_overview_sm.jpg`, `incheon_pin01.jpg`…`incheon_pin10.jpg`), Day 06 London map textures (`london_overview_6k.jpg`, `london_overview_sm.jpg`, `london_pin01.jpg`…`london_pin10.jpg`), Day 07 Cape Town map textures (`capetown_overview_6k.jpg`, `capetown_overview_sm.jpg`, `capetown_pin01.jpg`…`capetown_pin10.jpg`) and Day 08 Baikonur map textures (`baikonur_overview_6k.jpg`, `baikonur_overview_sm.jpg`, `baikonur_pin01.jpg`…`baikonur_pin10.jpg`)
+- `assets/cards/` — Day 02, Day 03, Day 04, Day 05, Day 06, Day 07 and Day 08 card photos
 
 ## Photo and texture credits
 
@@ -278,6 +281,18 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   - 09 Chapman's Peak Drive — kallerna, CC BY-SA 4.0
   - 10 Lion's Head from Table Mountain — Dietmar Rabich, CC BY-SA 4.0
 - Cape Town map textures (`assets/textures/capetown_*.jpg`) — Esri World Imagery (overview stitched from the Esri tile cache, stop maps from the Esri export service), same terms and credit line as Cairo and Antakya.
+- Day 08 card photos (Wikimedia Commons unless noted):
+  - 01 Soyuz on the pad at dusk (Expedition 47 rollout) — Aubrey Gemignani / NASA, public domain
+  - 02 Soyuz rocket monument, Korolev Avenue, Baikonur — Nikolai Bulykin, CC BY-SA 4.0
+  - 03 Gagarin's Start (Site 1/5) launch table — Nikolai Bulykin, CC BY-SA 4.0
+  - 04 Soyuz on the launch pad, Site 31/6 (Expedition 49 rollout) — Joel Kowsky / NASA, public domain
+  - 05 Baikonur Cosmodrome Museum (Site 2) — Ninara, CC BY 2.0
+  - 06 Assembly and Testing Building area (Site 112), Energia and Buran hangars — Nikolai Bulykin, CC BY-SA 4.0
+  - 07 Monument to Yuri Gagarin, Baikonur — Георгий Долгопский, CC BY-SA 4.0 (from Russian Wikipedia)
+  - 08 Cosmonaut Hotel, Baikonur: crew at the Soyuz rocket model (Expedition 72 hotel departure) — NASA/Bill Ingalls, public domain
+  - 09 Trees planted by cosmonauts, Baikonur (Cosmonauts' Alley) — Ninaras, CC BY 4.0
+  - 10 Monument to the Conquerors of Space, Baikonur — Ninara, CC BY 2.0 (stand-in photo for the Weightlessness stele; its pin sits on the airport approach road)
+- Baikonur map textures (`assets/textures/baikonur_*.jpg`) — Esri World Imagery (overview stitched from the Esri tile cache, stop maps from the Esri export service), same terms and credit line as Cairo and Antakya.
 
 ## Notes
 

@@ -92,6 +92,8 @@ window.DAY_THREE = (function () {
 
   // three.js state
   var renderer = null, scene3 = null, camera3 = null, globe = null, globeMat = null, starMat3 = null;
+  var glowMeshes = [];          // blue atmosphere halos around the globe
+  var backdropOn = false;       // the mounted city shows slide photos behind the globe
   var earthG = null, earthMat = null, cloudMat = null, earthTexOn = false;
   var texLoader = null, aniso3 = 4, blankTex = null;
   var overTex = null, overState = 0;
@@ -417,6 +419,7 @@ window.DAY_THREE = (function () {
   function initThree() {
     if (initTried) return;
     initTried = true;
+    glowMeshes = [];
     if (!window.THREE || !canvasEl) { if (sceneEl) sceneEl.classList.add('is-fallback'); return; }
     try {
       renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -498,6 +501,7 @@ window.DAY_THREE = (function () {
       var mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 64), mat);
       mesh.renderOrder = order;
       scene3.add(mesh);
+      glowMeshes.push(mesh);
     }
     addGlow(1.045, 0.66, 2.4, 1.05, 4);
     addGlow(1.15, 0.55, 4.0, 0.55, 5);
@@ -617,6 +621,11 @@ window.DAY_THREE = (function () {
     layoutThree(W, H, R, cx, cy);
     globe.visible = true;
     globe.scale.setScalar(1);
+    // The glow halos are drawn additively on a clear canvas, so they turn the
+    // area around the globe opaque. Over the dark sky that is invisible, but
+    // over a photo backdrop they hide the photo (a dark disc around the globe).
+    // With a backdrop on, leave them off and let the photo run to the globe edge.
+    for (var gi0 = 0; gi0 < glowMeshes.length; gi0++) glowMeshes[gi0].visible = !backdropOn;
     if (earthG) earthG.visible = false;
     globeMat.uniforms.uAlpha.value = 1;
 
@@ -1179,6 +1188,7 @@ window.DAY_THREE = (function () {
       intro = null;
     }
     if (rootEl) rootEl.classList.remove('is-intro');
+    backdropOn = !!city.backdrop;
     var introPi = introPrevIndex(city, idx);
 
     var acts = city.acts || [];

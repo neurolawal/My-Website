@@ -703,9 +703,113 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Days 08–22 — LOCKED (hidden) ----------
+    // ---------- Day 08 — OPEN (portrait card path on the real Baikonur map globe) ----------
+    {
+      status: "open",
+      layout: "map-cards",
+      day: 8,
+      city: "Baikonur",
+      country: "Kazakhstan",
+      lat: 45.622,
+      lon: 63.315,
+      date: "",
+      phrase: "S\u00e4lem",
+      meaning: "hello, in Kazakh",
+      note: "Baikonur is a small city in the steppe of Kazakhstan, on the Syr Darya river. It exists because of the cosmodrome beside it: the Soviet Union built its space program here, and Yuri Gagarin left Earth from Gagarin's Start in 1961. Russia still leases the site and runs its crewed launches from here. Space travel has been a big part of my life since Space Launch Day first brought me to this name. Today I bring you to it.",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: 45.810, lon: 63.413, half: 0.22, tex: "baikonur" },
+      // Opening intro: start on yesterday's map (Day 07, Cape Town), zoom out to
+      // the home-globe size, fly across to Baikonur, then zoom in to the first stop.
+      intro: { from: 7 },
+      // Each slide's card photo also fills the screen behind the globe.
+      backdrop: true,
+      orbit: "Baikonur \u2726 S\u00e4lem \u2726 ",
+      acts: [
+        {
+          tag: "Stop eight",
+          img: "day08-01.jpg",
+          pin: "Baikonur Cosmodrome",
+          at: [45.9650, 63.3050],
+          lines: ["Stop eight:", "Baikonur,", "Kazakhstan."],
+          body: ""
+        },
+        {
+          tag: "29 December",
+          img: "day08-02.jpg",
+          pin: "Soyuz Spacecraft Monument",
+          at: [45.6283, 63.3210],
+          lines: ["Today is", "December 29th,", "15 days to go."],
+          body: ""
+        },
+        {
+          tag: "Space Launch Day",
+          img: "day08-03.jpg",
+          pin: "Gagarin's Start",
+          at: [45.9203, 63.3423],
+          lines: ["I first came across", "Baikonur because of", "Space Launch Day."],
+          body: ""
+        },
+        {
+          tag: "Main base",
+          img: "day08-04.jpg",
+          pin: "Site 31/6 Launch Pad",
+          at: [45.9961, 63.5642],
+          lines: ["When the Soviet Union", "started its space", "program,"],
+          body: "this was its main base. Russia still leases it and runs its crewed launches from here today."
+        },
+        {
+          tag: "A huge thing",
+          img: "day08-05.jpg",
+          pin: "Baikonur Cosmodrome Museum",
+          at: [45.9095, 63.3173],
+          lines: ["Space travel is", "a huge thing for me", "and a part", "I genuinely love."],
+          body: ""
+        },
+        {
+          tag: "On my own",
+          img: "day08-06.jpg",
+          pin: "Assembly and Testing Building",
+          at: [45.9275, 63.2985],
+          lines: ["Most of the time,", "though, it is an interest", "I end up", "enjoying alone."],
+          body: "I do not have many people around me who care about it enough to talk through it with me."
+        },
+        {
+          tag: "Still",
+          img: "day08-07.jpg",
+          pin: "Monument to Yuri Gagarin",
+          at: [45.6312, 63.3196],
+          lines: ["Still,", "you try to listen."],
+          body: ""
+        },
+        {
+          tag: "You stay",
+          img: "day08-08.jpg",
+          pin: "Cosmonaut Hotel",
+          at: [45.6348, 63.3265],
+          lines: ["Even though it is", "completely uninteresting", "to you,"],
+          body: "you stay present and try to show some interest anyway."
+        },
+        {
+          tag: "Grateful",
+          img: "day08-09.jpg",
+          pin: "Cosmonauts' Alley",
+          at: [45.6345, 63.3286],
+          lines: ["I am really grateful", "that you give me", "a place to channel", "that excitement", "and share it with you."],
+          body: ""
+        },
+        {
+          tag: "Every day",
+          img: "day08-10.jpg",
+          pin: "Weightlessness Monument",
+          at: [45.6189, 63.2660],
+          lines: ["Every single day,", "I am just so glad", "you are here."],
+          body: ""
+        }
+      ]
+    },
+
+    // ---------- Days 09–22 — LOCKED (hidden) ----------
     // The lat/lon below only move the globe. Swap in the real city when you pick it.
-    { status: "locked", lat: -22.9068, lon: -43.1729 }, // Day 08
     { status: "locked", lat: -34.6037, lon: -58.3816 }, // Day 09
     { status: "locked", lat: 19.4326, lon: -99.1332 },  // Day 10
     { status: "locked", lat: 34.0522, lon: -118.2437 }, // Day 11
