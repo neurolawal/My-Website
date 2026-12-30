@@ -808,9 +808,113 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Days 09–22 — LOCKED (hidden) ----------
+    // ---------- Day 09 — OPEN (portrait card path on the real Kigali map globe) ----------
+    {
+      status: "open",
+      layout: "map-cards",
+      day: 9,
+      city: "Kigali",
+      country: "Rwanda",
+      lat: -1.9441,
+      lon: 30.0619,
+      date: "",
+      phrase: "Amahoro",
+      meaning: "peace, in Kinyarwanda. On her terms",
+      note: "Kigali is built across many hills, and it learned to stand its ground. After the 1994 genocide, women made up about 70 percent of the people left, and they rebuilt the country. Today Rwanda's parliament has the highest share of women in the world. The city also keeps the memory of what happened: at the genocide memorials, and at the places where people chose to resist. Today I bring you to it.",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: -2.02, lon: 29.918, half: 0.95, tex: "kigali" },
+      // Opening intro: start on yesterday's map (Day 08, Baikonur), zoom out to
+      // the home-globe size, fly across to Kigali, then zoom in to the first stop.
+      intro: { from: 8 },
+      // Each slide's card photo also fills the screen behind the globe.
+      backdrop: true,
+      orbit: "Kigali \u2726 Amahoro \u2726 ",
+      acts: [
+        {
+          tag: "Stop nine",
+          img: "day09-01.jpg",
+          pin: "Rebero Genocide Memorial",
+          at: [-1.99433, 30.07223],
+          lines: ["Stop nine:", "Kigali,", "Rwanda."],
+          body: ""
+        },
+        {
+          tag: "30 December",
+          img: "day09-02.jpg",
+          pin: "National Heroes' Mausoleum",
+          at: [-1.95380, 30.11280],
+          lines: ["Today is", "December 30th,", "14 days to go."],
+          body: "And today is a funny little commemoration."
+        },
+        {
+          tag: "Stand your ground",
+          img: "day09-03.jpg",
+          pin: "H\u00f4tel des Mille Collines",
+          at: [-1.94705, 30.06211],
+          lines: ["I picked Kigali", "to celebrate the times", "you put your foot down", "and stand your ground."],
+          body: ""
+        },
+        {
+          tag: "70 percent",
+          img: "day09-04.jpg",
+          pin: "Kigali Genocide Memorial",
+          at: [-1.93126, 30.06015],
+          lines: ["After the 1994 genocide,", "women made up about", "70 percent of the population", "left in Rwanda."],
+          body: "They had to step up, rebuild everything, and basically keep the country standing."
+        },
+        {
+          tag: "64 percent",
+          img: "day09-05.jpg",
+          pin: "Parliament & Campaign Against Genocide Museum",
+          at: [-1.95237, 30.09883],
+          lines: ["They stayed in the rooms", "where decisions", "get made, too."],
+          body: "Right now, women hold nearly 64 percent of the seats in Rwanda's parliament, the highest in the world."
+        },
+        {
+          tag: "Firm",
+          img: "day09-06.jpg",
+          pin: "Bisesero Genocide Memorial",
+          at: [-2.19343, 29.34150],
+          lines: ["I can't lie,", "I like that kind", "of strength."],
+          body: "Firm when it matters."
+        },
+        {
+          tag: "Thinks of you",
+          img: "day09-07.jpg",
+          pin: "Nyamirambo Women's Centre",
+          at: [-1.96488, 30.06276],
+          lines: ["So yeah, it makes me", "think of you.", "You can be tough", "when you need to be."],
+          body: "And well, even though it catches me off guard at times, I respect it."
+        },
+        {
+          tag: "A safe place",
+          img: "day09-08.jpg",
+          pin: "Amahoro Stadium",
+          at: [-1.95502, 30.11442],
+          lines: ["It is a safe place", "to be when the person", "you are with has", "a backbone and", "their own mind."],
+          body: ""
+        },
+        {
+          tag: "I notice it",
+          img: "day09-09.jpg",
+          pin: "Gahaya Links",
+          at: [-1.97060, 30.10440],
+          lines: ["So today is just", "me saying I notice it,", "and I rate it."],
+          body: ""
+        },
+        {
+          tag: "Grateful",
+          img: "day09-10.jpg",
+          pin: "Women's Opportunity Center",
+          at: [-1.92068, 30.49515],
+          lines: ["The world is net tougher", "because you were born,", "I guess."],
+          body: "\ud83d\ude05 All in all, I'm grateful."
+        }
+      ]
+    },
+
+    // ---------- Days 10–22 — LOCKED (hidden) ----------
     // The lat/lon below only move the globe. Swap in the real city when you pick it.
-    { status: "locked", lat: -34.6037, lon: -58.3816 }, // Day 09
     { status: "locked", lat: 19.4326, lon: -99.1332 },  // Day 10
     { status: "locked", lat: 34.0522, lon: -118.2437 }, // Day 11
     { status: "locked", lat: 49.2827, lon: -123.1207 }, // Day 12
