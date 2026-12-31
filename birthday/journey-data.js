@@ -913,9 +913,105 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Days 10–22 — LOCKED (hidden) ----------
+    // ---------- Day 10 — OPEN (portrait card path on the real Honolulu map globe) ----------
+    {
+      status: "open",
+      layout: "map-cards",
+      day: 10,
+      city: "Honolulu",
+      country: "Hawaii",
+      lat: 21.3069,
+      lon: -157.8583,
+      date: "",
+      phrase: "Aloha",
+      meaning: "love, in Hawaiian",
+      note: "Honolulu is one of the last cities in the world to enter the New Year, so it is where the countdown ends. The city sits on the south shore of Oahu, between a crater called Diamond Head and a busy harbor. On New Year's Eve, the first cities to see the new year fill the news. Honolulu waits almost everyone out, then follows. I bring you here to wait with it.",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: 21.3465, lon: -157.7572, half: 0.14, tex: "honolulu" },
+      // Opening intro: start on yesterday's map (Day 09, Kigali), zoom out to
+      // the home-globe size, fly across to Honolulu, then zoom in to the first stop.
+      intro: { from: 9 },
+      // Each slide's card photo also fills the screen behind the globe.
+      backdrop: true,
+      orbit: "Honolulu \u2726 Aloha \u2726 ",
+      acts: [
+        {
+          tag: "Stop ten",
+          img: "day10-01.jpg",
+          pin: "Diamond Head State Monument",
+          at: [21.2610, -157.8050],
+          lines: ["Stop ten:", "Honolulu,", "Hawaii."],
+          body: ""
+        },
+        {
+          tag: "31 December",
+          img: "day10-02.jpg",
+          pin: "Aloha Tower",
+          at: [21.3096, -157.8646],
+          lines: ["Today is", "December 31st,", "13 days to go."],
+          body: "Happy New Year's Eve."
+        },
+        {
+          tag: "Last to New Year",
+          img: "day10-03.jpg",
+          pin: "Magic Island",
+          at: [21.2836, -157.8444],
+          lines: ["For what it is worth,", "Honolulu is one of the", "last cities to enter", "the New Year,"],
+          body: "and that is why we are here today."
+        },
+        {
+          tag: "First city",
+          img: "day10-04.jpg",
+          pin: "Waikiki Beach",
+          at: [21.2766, -157.8270],
+          lines: ["Every single year,", "at least since I've come", "to the knowledge of", "celebrating the New Year,"],
+          body: "I always see it on the news or social media, people talking about the first city to see the New Year."
+        },
+        {
+          tag: "Unfair",
+          img: "day10-05.jpg",
+          pin: "Makapuu Point Lighthouse",
+          at: [21.3097, -157.6497],
+          lines: ["It just felt unfair", "to forget these people.", "They should also", "be spoken about,"],
+          body: "even though it's something so little."
+        },
+        {
+          tag: "Look beyond",
+          img: "day10-06.jpg",
+          pin: "Nuuanu Pali Lookout",
+          at: [21.3649, -157.7933],
+          lines: ["But I guess relative to you,", "it reminds me to always", "look beyond what's", "directly in front of my face."],
+          body: ""
+        },
+        {
+          tag: "Something wonderful",
+          img: "day10-07.jpg",
+          pin: "Hanauma Bay",
+          at: [21.2688, -157.6966],
+          lines: ["I've been doing it before,", "and whenever I look", "beyond the surface,", "there's always something", "wonderful about you to see,"],
+          body: "which makes me happy by the way."
+        },
+        {
+          tag: "Enigma",
+          img: "day10-08.jpg",
+          pin: "Byodo-In Temple",
+          at: [21.4321, -157.8333],
+          lines: ["You are an enigma.", "I'm grateful for that."],
+          body: ""
+        },
+        {
+          tag: "Always",
+          img: "day10-09.jpg",
+          pin: "Iolani Palace",
+          at: [21.3069, -157.8583],
+          lines: ["Modupe lowo Oluwa", "for you, always.."],
+          body: ""
+        }
+      ]
+    },
+
+    // ---------- Days 11–22 — LOCKED (hidden) ----------
     // The lat/lon below only move the globe. Swap in the real city when you pick it.
-    { status: "locked", lat: 19.4326, lon: -99.1332 },  // Day 10
     { status: "locked", lat: 34.0522, lon: -118.2437 }, // Day 11
     { status: "locked", lat: 49.2827, lon: -123.1207 }, // Day 12
     { status: "locked", lat: 64.1466, lon: -21.9426 },  // Day 13
