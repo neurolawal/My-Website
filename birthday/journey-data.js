@@ -1010,9 +1010,113 @@ window.JOURNEY = {
       ]
     },
 
-    // ---------- Days 11–22 — LOCKED (hidden) ----------
+    // ---------- Day 11 — OPEN (portrait card path on the real Bangkok map globe) ----------
+    {
+      status: "open",
+      layout: "map-cards",
+      day: 11,
+      city: "Bangkok",
+      country: "Thailand",
+      lat: 13.7563,
+      lon: 100.5018,
+      date: "",
+      phrase: "Sawasdee",
+      meaning: "hello, in Thai",
+      note: "Bangkok sits on the Chao Phraya River, and the river is the spine of the city. Temples, palaces and markets line its banks. Thailand celebrates New Year more than once: January 1st, and Songkran in April for the traditional Thai New Year. Starting fresh is part of the culture here. On January 1st, the countdown ends and the new year begins. I bring you here to start this one together.",
+      // Map frame for the day globe (must match the map textures in assets/textures/).
+      map: { lat: 13.739, lon: 100.515, half: 0.075, tex: "bangkok" },
+      // Opening intro: start on yesterday's map (Day 10, Honolulu), zoom out to
+      // the home-globe size, fly across to Bangkok, then zoom in to the first stop.
+      intro: { from: 10 },
+      // Each slide's card photo also fills the screen behind the globe.
+      backdrop: true,
+      orbit: "Bangkok \u2726 Sawasdee \u2726 ",
+      acts: [
+        {
+          tag: "Stop eleven",
+          img: "day11-01.jpg",
+          pin: "Wat Arun (Temple of Dawn)",
+          at: [13.7437, 100.4889],
+          lines: ["Stop eleven:", "Bangkok,", "Thailand."],
+          body: ""
+        },
+        {
+          tag: "1 January",
+          img: "day11-02.jpg",
+          pin: "ICONSIAM, Chao Phraya River",
+          at: [13.7275, 100.5097],
+          lines: ["Today is", "January 1st, 2027,", "12 days to go."],
+          body: "Happy New Year."
+        },
+        {
+          tag: "Proper celebration",
+          img: "day11-03.jpg",
+          pin: "CentralWorld, Ratchaprasong",
+          at: [13.7466, 100.5393],
+          lines: ["I picked Bangkok today", "because if any city knows", "how to throw a proper", "New Year celebration,"],
+          body: "it's this one."
+        },
+        {
+          tag: "More than once",
+          img: "day11-04.jpg",
+          pin: "The Grand Palace",
+          at: [13.7500, 100.4913],
+          lines: ["Thailand actually celebrates", "New Year more than once:"],
+          body: "January 1st, plus Songkran in April for the traditional Thai New Year, so starting fresh is kind of their thing."
+        },
+        {
+          tag: "That energy",
+          img: "day11-05.jpg",
+          pin: "Wat Phra Kaew (Temple of the Emerald Buddha)",
+          at: [13.7516, 100.4927],
+          lines: ["I like that energy.", "Actually pausing to celebrate", "making it through another year", "and stepping into the next one properly."],
+          body: ""
+        },
+        {
+          tag: "Last year",
+          img: "day11-06.jpg",
+          pin: "Asiatique The Riverfront",
+          at: [13.7040, 100.5093],
+          lines: ["Last year had plenty going on,", "between the work, the distance,", "and everything else,"],
+          body: "so I'm genuinely happy we made it into this one."
+        },
+        {
+          tag: "Here's to 2027",
+          img: "day11-07.jpg",
+          pin: "Rama VIII Bridge",
+          at: [13.7690, 100.4955],
+          lines: ["Here's to 2027 bringing", "good health and real progress", "for both of us."],
+          body: ""
+        },
+        {
+          tag: "Big things",
+          img: "day11-08.jpg",
+          pin: "King Power Mahanakhon SkyWalk",
+          at: [13.7237, 100.5292],
+          lines: ["I want to celebrate the big things", "with you this year,"],
+          body: "and even the quiet, random stuff in between."
+        },
+        {
+          tag: "Start it with you",
+          img: "day11-09.jpg",
+          pin: "Wat Saket (The Golden Mount)",
+          at: [13.7539, 100.5064],
+          lines: ["Whatever this year throws at us,", "I'm glad I get to start it with you."],
+          body: ""
+        },
+        {
+          tag: "Here with me",
+          img: "day11-10.jpg",
+          pin: "Lumphini Park",
+          at: [13.7314, 100.5418],
+          lines: ["I love knowing you are here with me."],
+          body: ""
+        }
+      ]
+    },
+
+    // ---------- Days 12–22 — LOCKED (hidden) ----------
     // The lat/lon below only move the globe. Swap in the real city when you pick it.
-    { status: "locked", lat: 34.0522, lon: -118.2437 }, // Day 11
     { status: "locked", lat: 49.2827, lon: -123.1207 }, // Day 12
     { status: "locked", lat: 64.1466, lon: -21.9426 },  // Day 13
     { status: "locked", lat: 51.5074, lon: -0.1278 },   // Day 14

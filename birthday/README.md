@@ -50,8 +50,8 @@ a `status`:
 
 Current state: Day 01 Dubai, Day 02 St Davids, Day 03 Cairo, Day 04 Antakya,
 Day 05 Incheon, Day 06 London, Day 07 Cape Town, Day 08 Baikonur, Day 09
-Kigali and Day 10 Honolulu are `open`. Days 11–22 are `locked` (change their
-coordinates and add content when you pick the city).
+Kigali, Day 10 Honolulu and Day 11 Bangkok are `open`. Days 12–22 are `locked`
+(change their coordinates and add content when you pick the city).
 
 - `lat`: + North, - South. `lon`: + East, - West.
 - `day` is optional and defaults to the entry's position (Day 01, Day 02, ...).
@@ -111,7 +111,7 @@ Add `layout: "cards"` to a city entry with `acts` and it uses the card path in
   in `assets/cards/`) plus `tag`, `lines` and optional `body`, same as Day 01.
 - Day 01 is unchanged and still uses `day-one.js`.
 
-### Built day (Day 03 — Cairo, Day 04 — Antakya, Day 05 — Incheon, Day 06 — London, Day 07 — Cape Town, Day 08 — Baikonur, Day 09 — Kigali, Day 10 — Honolulu: portrait cards on a city-map globe)
+### Built day (Day 03 — Cairo, Day 04 — Antakya, Day 05 — Incheon, Day 06 — London, Day 07 — Cape Town, Day 08 — Baikonur, Day 09 — Kigali, Day 10 — Honolulu, Day 11 — Bangkok: portrait cards on a city-map globe)
 
 Add `layout: "map-cards"` plus a `map: { lat, lon, half, tex }` frame to a city
 entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
@@ -168,7 +168,7 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   export those regions from Esri World Imagery (or any licensed tile source)
   with files named `<tex>_overview_6k.jpg` (6144 px), `<tex>_overview_sm.jpg`
   (4096 px) and `<tex>_pinNN.jpg` (2048 px), then set `map` on the entry.
-- Day 07, Day 08, Day 09 and Day 10 have `backdrop: true` (opt-in per city): each slide's card photo
+- Day 07, Day 08, Day 09, Day 10 and Day 11 have `backdrop: true` (opt-in per city): each slide's card photo
   fills the whole screen behind the globe while you scroll through the day. It
   is darkened 10% and blurred 10px. The next slide's photo fades in over the
   old one in the middle of the dock. The backdrop is hidden during the opening
@@ -176,11 +176,12 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   atmosphere glow halos are turned off in the slide view: they draw over the
   photo as a dark disc, so the photo now runs right up to the globe edge (the
   globe keeps its own thin blue rim).
-- Day 06, Day 07, Day 08, Day 09 and Day 10 have an opening intro: add `intro: { from: <day number> }`
+- Day 06, Day 07, Day 08, Day 09, Day 10 and Day 11 have an opening intro: add `intro: { from: <day number> }`
   (or just `intro: true` to start from the day before, if that was also a
   map-cards day) to a map-cards entry. When the day opens, the first screen is
   the previous day's last stop on the previous day's map (Day 06: Incheon;
-  Day 07: London; Day 08: Cape Town; Day 09: Baikonur; Day 10: Kigali). In the
+  Day 07: London; Day 08: Cape Town; Day 09: Baikonur; Day 10: Kigali;
+  Day 11: Honolulu). In the
   background, the page fetches the previous day's maps, today's overview and
   first stop map, the Earth maps and today's card photos (it starts doing this
   after the home page has loaded). A thin load bar sits under the caption
@@ -202,12 +203,12 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
 - `app.js` — Three.js Earth, scroll logic, ribbon text, panels, day view
 - `day-one.js` — Day 01 skyline engine: SVG building and landmark art, perspective corridor, flying text acts
 - `day-two.js` — Day 02 card engine: glass cards, perspective card path, paired text
-- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon / Day 06 London / Day 07 Cape Town / Day 08 Baikonur / Day 09 Kigali / Day 10 Honolulu engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05); optional slide-photo backdrop behind the globe (Day 07, Day 08, Day 09, Day 10); Day 06, Day 07, Day 08, Day 09 and Day 10 also have the opening intro (yesterday's map → "Enter today?" → home-size Earth → aircraft → today's first stop)
-- `journey-data.js` — all of your content (Day 01–10 acts, map frames and orbit text included)
+- `day-three.js` — Day 03 Cairo / Day 04 Antakya / Day 05 Incheon / Day 06 London / Day 07 Cape Town / Day 08 Baikonur / Day 09 Kigali / Day 10 Honolulu / Day 11 Bangkok engine: zoomable city map globe, stop-to-stop fly/pan, landmark pins (three.js), docked portrait cards riding the sideways roll and fixed text (sunrise horizon mask on Day 03/04; moon-style approach on Day 05); optional slide-photo backdrop behind the globe (Day 07, Day 08, Day 09, Day 10, Day 11); Day 06, Day 07, Day 08, Day 09, Day 10 and Day 11 also have the opening intro (yesterday's map → "Enter today?" → home-size Earth → aircraft → today's first stop)
+- `journey-data.js` — all of your content (Day 01–11 acts, map frames and orbit text included)
 - `vendor/three.min.js` — Three.js r147 (MIT), local copy
 - `assets/textures/` — Earth day map (4K for the home globe, 8K loaded only when a
-  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`), Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`,   `antakya_pin01.jpg`…`antakya_pin10.jpg`), Day 05 Incheon map textures (`incheon_overview_6k.jpg`, `incheon_overview_sm.jpg`, `incheon_pin01.jpg`…`incheon_pin10.jpg`), Day 06 London map textures (`london_overview_6k.jpg`, `london_overview_sm.jpg`, `london_pin01.jpg`…`london_pin10.jpg`), Day 07 Cape Town map textures (`capetown_overview_6k.jpg`, `capetown_overview_sm.jpg`, `capetown_pin01.jpg`…`capetown_pin10.jpg`) , Day 08 Baikonur map textures (`baikonur_overview_6k.jpg`, `baikonur_overview_sm.jpg`, `baikonur_pin01.jpg`…`baikonur_pin10.jpg`), Day 09 Kigali map textures (`kigali_overview_6k.jpg`, `kigali_overview_sm.jpg`, `kigali_pin01.jpg`…`kigali_pin10.jpg`) and Day 10 Honolulu map textures (`honolulu_overview_6k.jpg`, `honolulu_overview_sm.jpg`, `honolulu_pin01.jpg`…`honolulu_pin10.jpg`)
-- `assets/cards/` — Day 02, Day 03, Day 04, Day 05, Day 06, Day 07, Day 08, Day 09 and Day 10 card photos
+  built day opens), city lights, clouds, ocean mask, Day 03 Cairo map textures (`cairo_overview_6k.jpg`, `cairo_overview_sm.jpg`, `cairo_pin01.jpg`…`cairo_pin10.jpg`), Day 04 Antakya map textures (`antakya_overview_6k.jpg`, `antakya_overview_sm.jpg`,   `antakya_pin01.jpg`…`antakya_pin10.jpg`), Day 05 Incheon map textures (`incheon_overview_6k.jpg`, `incheon_overview_sm.jpg`, `incheon_pin01.jpg`…`incheon_pin10.jpg`), Day 06 London map textures (`london_overview_6k.jpg`, `london_overview_sm.jpg`, `london_pin01.jpg`…`london_pin10.jpg`), Day 07 Cape Town map textures (`capetown_overview_6k.jpg`, `capetown_overview_sm.jpg`, `capetown_pin01.jpg`…`capetown_pin10.jpg`) , Day 08 Baikonur map textures (`baikonur_overview_6k.jpg`, `baikonur_overview_sm.jpg`, `baikonur_pin01.jpg`…`baikonur_pin10.jpg`), Day 09 Kigali map textures (`kigali_overview_6k.jpg`, `kigali_overview_sm.jpg`, `kigali_pin01.jpg`…`kigali_pin10.jpg`) Day 10 Honolulu map textures (`honolulu_overview_6k.jpg`, `honolulu_overview_sm.jpg`, `honolulu_pin01.jpg`…`honolulu_pin10.jpg`) and Day 11 Bangkok map textures (`bangkok_overview_6k.jpg`, `bangkok_overview_sm.jpg`, `bangkok_pin01.jpg`…`bangkok_pin11.jpg`)
+- `assets/cards/` — Day 02, Day 03, Day 04, Day 05, Day 06, Day 07, Day 08, Day 09, Day 10 and Day 11 card photos
 
 ## Photo and texture credits
 
@@ -317,6 +318,18 @@ entry with `acts` and it uses `day-three.js` (`window.DAY_THREE`).
   - 08 Byodo-In Temple, Kahaluʻu (Kaneohe) — Puneet Abbott, CC BY 2.0
   - 09 ʻIolani Palace, Honolulu — Gage Skidmore, CC BY-SA 2.0
 - Honolulu map textures (`assets/textures/honolulu_*.jpg`) — Esri World Imagery (overview at z14 stitched from the Esri tile cache, stop maps from the Esri export service), same terms and credit line as Cairo and Antakya. The frame is half 0.14° around (21.3465, -157.7572): it covers Diamond Head, Waikiki, Makapuʻu, Nuʻuanu Pali, Hanauma Bay, Byodo-In Temple in Kaneohe and ʻIolani Palace. Day 10 has nine stops, so only `honolulu_pin01.jpg`…`honolulu_pin09.jpg` are used (`honolulu_pin10.jpg` is an unused spare).
+- Day 11 card photos (Wikimedia Commons):
+  - 01 Wat Arun (Temple of Dawn), Bangkok — Diego Delso, CC BY-SA 3.0
+  - 02 ICONSIAM by the Chao Phraya River — Chainwit., CC BY-SA 4.0
+  - 03 Christmas tree outside CentralWorld, Ratchaprasong — Jianhui67, CC BY-SA 3.0
+  - 04 The Grand Palace at night — Kevin Poh, CC BY 2.0
+  - 05 Wat Phra Kaew (Temple of the Emerald Buddha) — Ninara, CC BY 4.0
+  - 06 Asiatique The Riverfront at night — Rangan Datta Wiki, CC BY-SA 4.0
+  - 07 Rama VIII Bridge at sunrise — Dominic Nelson, CC BY-SA 4.0
+  - 08 King Power Mahanakhon — Kyle Hasegawa, CC BY 2.0
+  - 09 Wat Saket (The Golden Mount) — Vyacheslav Argenberg, CC BY 4.0
+  - 10 Lumphini Park — Jarcje, CC BY-SA 3.0
+- Bangkok map textures (`assets/textures/bangkok_*.jpg`) — Esri World Imagery (overview at z15 stitched from the Esri tile cache, stop maps from the Esri export service, 0.016° boxes), same terms and credit line as Cairo and Antakya. The frame is half 0.075° around (13.739, 100.515): it covers Wat Arun, ICONSIAM, CentralWorld, the Grand Palace, Wat Phra Kaew, Asiatique, Rama VIII Bridge, King Power Mahanakhon, Wat Saket and Lumphini Park. Day 11 has ten stops, so `bangkok_pin01.jpg`…`bangkok_pin10.jpg` are all used (`bangkok_pin11.jpg` is an unused spare).
 
 ## Notes
 
